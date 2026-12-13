@@ -2,7 +2,7 @@ import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { agentCredentialsSchema, agentEmail, normalizeLogin, validateAgentDetails, type AgentCredentials } from "./agent-auth";
-import { normalizePermissions } from "./permissions";
+import { permissionsForRole } from "./permissions";
 
 type AgentResult = { ok: true } | { ok: false; error: string };
 const GENERIC = "Xodimni saqlab bo'lmadi. Qayta urinib ko'ring.";
@@ -45,7 +45,7 @@ export const createAgent = createServerFn({ method: "POST" })
         name: data.name.trim(),
         login,
         region: data.region.trim(),
-        permissions: normalizePermissions(data.permissions),
+        permissions: permissionsForRole(data.role, data.permissions),
       },
       { onConflict: "id" },
     );
@@ -87,7 +87,7 @@ export const updateAgent = createServerFn({ method: "POST" })
     const previous = oldProfile.data;
     const profile = await supabaseAdmin
       .from("profiles")
-      .update({ name: data.name.trim(), login, region: data.region.trim(), permissions: normalizePermissions(data.permissions) })
+      .update({ name: data.name.trim(), login, region: data.region.trim(), permissions: permissionsForRole(data.role, data.permissions) })
       .eq("id", data.id);
     if (profile.error) {
       console.error(profile.error);

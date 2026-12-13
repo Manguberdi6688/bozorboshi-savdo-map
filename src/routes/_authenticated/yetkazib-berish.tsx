@@ -15,9 +15,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { ReceiptDone, TelegramReceiptButton, useReceiptStaff } from "@/components/Receipt";
-import { guard } from "@/lib/access";
+import { canUse, guard } from "@/lib/access";
 import { fmtDateTime, parseNum, som } from "@/lib/format";
 import { pageHead } from "@/lib/head";
+import { useMe } from "@/lib/me";
 import { orderReceipt } from "@/lib/receipt";
 import { useActions, useData, useSubmit } from "@/lib/store";
 import type { Client, Order } from "@/lib/types";
@@ -39,6 +40,10 @@ function DeliveryPage() {
   const { data } = useData();
   const actions = useActions();
   const submit = useSubmit();
+  const me = useMe();
+  const mayDeliver = canUse(me, "delivery");
+  const mayPay = canUse(me, "payments");
+  const mayRoute = canUse(me, "routes");
   const [tab, setTab] = useState<"active" | "delivered">("active");
   const [paymentFor, setPaymentFor] = useState<string | null>(null);
   const receiptStaff = useReceiptStaff();
@@ -119,7 +124,11 @@ function DeliveryPage() {
                           ) : (
                             <div className="flex items-center gap-2 text-muted-foreground"><Phone className="size-4" /> Telefon ko'rsatilmagan</div>
                           )}
-                          {shop && (shop.address || (shop.lat != null && shop.lng != null)) ? (
+                          {shop && !mayRoute && shop.address ? (
+                            <div className="flex items-start gap-2 text-muted-foreground">
+                              <MapPin className="mt-0.5 size-4 shrink-0" /> <span>{shop.address}</span>
+                            </div>
+                          ) : shop && mayRoute && (shop.address || (shop.lat != null && shop.lng != null)) ? (
                             <a href={mapHref(shop)} target="_blank" rel="noreferrer" className="flex items-start gap-2 text-primary">
                               <MapPin className="mt-0.5 size-4 shrink-0" />
                               <span>{shop.address || "Do'kon joylashuvini xaritada ochish"}</span>
@@ -148,8 +157,8 @@ function DeliveryPage() {
                         </div>
 
                         {tab === "active" ? (
-                          <div className={`mt-4 grid gap-2 ${order.deliveryStatus === "confirmed" && rest > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
-                            {order.deliveryStatus === "confirmed" ? (
+                          <div className={`mt-4 grid gap-2 ${mayDeliver && mayPay && order.deliveryStatus === "confirmed" && rest > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
+                            {mayDeliver && order.deliveryStatus === "confirmed" ? (
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <Button className="h-11 rounded-xl px-3 font-semibold"><PackageCheck /> Topshirildi</Button>
@@ -168,7 +177,7 @@ function DeliveryPage() {
                                 </AlertDialogContent>
                               </AlertDialog>
                             ) : null}
-                            {rest > 0 ? (
+                            {mayPay && rest > 0 ? (
                               <Button variant="secondary" className="h-11 rounded-xl px-3 font-semibold" onClick={() => setPaymentFor(order.id)}>
                                 <CreditCard /> To'lov qabul qilish
                               </Button>

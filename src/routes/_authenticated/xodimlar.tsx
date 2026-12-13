@@ -20,7 +20,7 @@ import { guard } from "@/lib/access";
 import type { AgentCredentials } from "@/lib/agent-auth";
 import { pageHead } from "@/lib/head";
 import { useMe } from "@/lib/me";
-import { allPermissions } from "@/lib/permissions";
+import { defaultPermissions, permissionsForRole } from "@/lib/permissions";
 import { useActions, useData, useSubmit } from "@/lib/store";
 import type { Role, StaffMember } from "@/lib/types";
 
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/xodimlar")({
   component: StaffPage,
 });
 
-const blankAgent: AgentCredentials = { role: "agent", name: "", login: "", password: "", region: "", permissions: allPermissions() };
+const blankAgent: AgentCredentials = { role: "agent", name: "", login: "", password: "", region: "", permissions: defaultPermissions("agent") };
 
 function StaffPage() {
   const { data } = useData();
@@ -49,19 +49,20 @@ function StaffPage() {
 
   function openCreate() {
     setEditing(null);
-    setAgent({ ...blankAgent, permissions: allPermissions() });
+    setAgent({ ...blankAgent, permissions: defaultPermissions("agent") });
     setAgentOpen(true);
   }
 
   function openEdit(member: StaffMember) {
+    const role = member.role === "ekspeditor" ? "ekspeditor" : "agent";
     setEditing(member);
     setAgent({
-      role: member.role === "ekspeditor" ? "ekspeditor" : "agent",
+      role,
       name: member.name,
       login: member.login,
       password: "",
       region: member.region,
-      permissions: { ...member.permissions },
+      permissions: permissionsForRole(role, member.permissions),
     });
     setAgentOpen(true);
   }
@@ -168,7 +169,11 @@ function StaffPage() {
       <FormSheet
         open={agentOpen}
         onOpenChange={(open) => !saving && setAgentOpen(open)}
-        title={editing ? "Xodimni tahrirlash" : "Xodim qo'shish"}
+        title={
+          agent.role === "ekspeditor"
+            ? editing ? "Ekspeditorni tahrirlash" : "Ekspeditor qo'shish"
+            : editing ? "Xodimni tahrirlash" : "Xodim qo'shish"
+        }
         description={editing ? "Rol, login, hudud, parol yoki dostuplarni yangilang." : "Xodim shu login va parol bilan kiradi."}
       >
         <form
@@ -181,7 +186,11 @@ function StaffPage() {
         >
           <fieldset disabled={saving} className="space-y-4" aria-busy={saving}>
           <Field label="Rol">
-            <SelectInput value={agent.role} onChange={(e) => patchAgent({ role: e.target.value === "ekspeditor" ? "ekspeditor" : "agent" })}>
+            <SelectInput value={agent.role} onChange={(e) => {
+              // Each role starts from its own set of switches.
+              const role = e.target.value === "ekspeditor" ? "ekspeditor" : "agent";
+              if (role !== agent.role) patchAgent({ role, permissions: defaultPermissions(role) });
+            }}>
               <option value="agent">Agent</option>
               <option value="ekspeditor">Ekspeditor</option>
             </SelectInput>
@@ -223,17 +232,12 @@ function StaffPage() {
               maxLength={80}
             />
           </Field>
-          {agent.role === "agent" ? (
-            <AgentPermissionFields
-              disabled={saving}
-              value={agent.permissions}
-              onChange={(permissions) => patchAgent({ permissions })}
-            />
-          ) : (
-            <p className="rounded-2xl bg-secondary/60 p-4 text-sm text-muted-foreground">
-              Ekspeditor faqat Yetkazib berish bo'limini ko'radi, buyurtmani topshiradi va naqd yoki karta to'lovini qabul qiladi.
-            </p>
-          )}
+          <AgentPermissionFields
+            role={agent.role}
+            disabled={saving}
+            value={agent.permissions}
+            onChange={(permissions) => patchAgent({ permissions })}
+          />
           <Button type="submit" className="h-12 w-full rounded-xl text-base font-semibold">
             {saving ? "Saqlanmoqda…" : editing ? "Saqlash" : "Xodim yaratish"}
           </Button>

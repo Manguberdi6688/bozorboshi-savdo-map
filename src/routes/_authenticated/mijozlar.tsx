@@ -27,6 +27,7 @@ function ClientsPage() {
   const { data, ready } = useData();
   const me = useMe();
   const agent = me.role === "agent";
+  const staffer = me.role !== "rahbar";
   const mayDebt = canUse(me, "debts");
   const mayPay = canUse(me, "payments");
   const mayRoute = canUse(me, "routes");
@@ -44,7 +45,7 @@ function ClientsPage() {
         title="Mijozlar"
         subtitle={`${data.clients.length} ta do'kon`}
         action={
-          agent ? null : (
+          staffer ? null : (
             <Button onClick={() => setAdding(true)} className="h-11 rounded-xl px-4 font-semibold">
               <Plus /> Do'kon
             </Button>
@@ -81,7 +82,7 @@ function ClientsPage() {
       ) : null}
 
       <div className="mt-4">
-        {agent ? <h2 className="mb-2 font-bold">Do'konlar</h2> : null}
+        {staffer ? <h2 className="mb-2 font-bold">Do'konlar</h2> : null}
         {sorted.length === 0 ? (
           <Empty>Hozircha do'konlar yo'q</Empty>
         ) : (

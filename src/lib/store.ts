@@ -25,56 +25,8 @@ function asBalances(v: unknown): Payments {
   return { naqd: n("naqd"), karta: n("karta"), bank: n("bank") };
 }
 
-/** Delivery staff only receive the shop and order data their work needs. */
-async function fetchDeliveryData(): Promise<Data> {
-  const [clients, orders] = await Promise.all([
-    supabase.rpc("list_clients"),
-    supabase.from("orders").select("*, order_items(*)").order("created_at", { ascending: false }).limit(500),
-  ]);
-  if (clients.error) throw new Error(GENERIC, { cause: clients.error });
-  if (orders.error) throw new Error(GENERIC, { cause: orders.error });
-  return {
-    ...EMPTY,
-    clients: (clients.data ?? []).map((c) => ({
-      id: c.id,
-      name: c.name,
-      region: c.region,
-      owner: c.owner,
-      address: c.address,
-      phone: c.phone,
-      debt: c.debt,
-      ...(c.lat != null && c.lng != null ? { lat: c.lat, lng: c.lng } : {}),
-    })),
-    orders: (orders.data ?? []).map((o) => ({
-      id: o.id,
-      number: o.number,
-      clientId: o.client_id,
-      agentId: o.agent_id,
-      date: o.created_at,
-      total: o.total,
-      paid: o.paid,
-      payments: { naqd: o.paid_naqd, karta: o.paid_karta, bank: o.paid_bank },
-      deliveryStatus: o.delivery_status === "delivered" ? "delivered" : "confirmed",
-      deliveredAt: o.delivered_at,
-      stockDeducted: o.stock_deducted,
-      items: o.order_items.map((it) => ({
-        id: it.id,
-        productId: it.product_id ?? it.id,
-        name: it.name,
-        unit: it.unit,
-        qty: it.qty,
-        price: it.price,
-      })),
-    })),
-    orderSeq: orders.data?.[0]?.number ?? EMPTY.orderSeq,
-  };
-}
-
 async function fetchData(): Promise<Data> {
-  const currentRole = await supabase.rpc("claim_role");
-  if (currentRole.error) throw new Error(GENERIC, { cause: currentRole.error });
-  if (currentRole.data === "ekspeditor") return fetchDeliveryData();
-
+  // One read for every role: row access rules return only what the person's role and switches allow.
   const [products, costs, clients, orders, cash, visits, profiles, roles, balance, returns] = await Promise.all([
     supabase.from("products").select("*").order("created_at", { ascending: false }).order("name"),
     supabase.from("product_costs").select("*"),

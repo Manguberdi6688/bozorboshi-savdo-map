@@ -14,17 +14,23 @@ const PAGE_PERMISSION: Partial<Record<Page, PermissionKey>> = {
   cash: "accounting",
 };
 
-/** Directors always have full access; agents only have the switches their director enabled. */
+/** Directors always have full access; agents and ekspeditors only have the switches their director enabled. */
 export function canUse(me: Identity, permission: PermissionKey): boolean {
-  return me.role === "rahbar" || (me.role === "agent" && me.permissions[permission]);
+  if (me.role === "rahbar") return true;
+  if (me.role == null) return false;
+  // Marking orders delivered is never an agent's right, whatever is stored.
+  if (permission === "delivery" && me.role !== "ekspeditor") return false;
+  return me.permissions[permission];
 }
 
 export function can(me: Identity, page: Page): boolean {
   if (me.role === "rahbar") return true;
-  if (me.role === "ekspeditor") return page === "delivery";
-  if (me.role !== "agent") return false;
-  if (page === "staff") return false;
+  if (me.role == null || page === "staff") return false;
+  // The delivery queue holds both the "Topshirildi" and the payment buttons.
+  if (page === "delivery") return me.role === "ekspeditor" && (canUse(me, "delivery") || canUse(me, "payments"));
   if (page === "clients") {
+    // An ekspeditor takes payments and opens routes from the delivery queue, so those two do not open the shop list.
+    if (me.role === "ekspeditor") return canUse(me, "debts") || canUse(me, "add_shop");
     return canUse(me, "debts") || canUse(me, "add_shop") || canUse(me, "routes") || canUse(me, "payments");
   }
   const permission = PAGE_PERMISSION[page];
@@ -41,9 +47,10 @@ export function hasAnyPage(me: Identity): boolean {
 }
 
 export function homePath(me: Identity): "/" | "/buyurtmalar" | "/mijozlar" | "/ombor" | "/xarita" | "/kassa" | "/yetkazib-berish" {
-  if (me.role === "ekspeditor") return "/yetkazib-berish";
-  if (me.role === "rahbar" || can(me, "home")) return me.role === "rahbar" ? "/" : can(me, "orders") ? "/buyurtmalar" : "/";
+  if (me.role === "rahbar") return "/";
+  if (can(me, "delivery")) return "/yetkazib-berish";
   if (can(me, "orders")) return "/buyurtmalar";
+  if (can(me, "home")) return "/";
   if (can(me, "clients")) return "/mijozlar";
   if (can(me, "stock")) return "/ombor";
   if (can(me, "map")) return "/xarita";

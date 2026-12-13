@@ -4,6 +4,7 @@ import { Card, Empty, PageTitle, Pill } from "@/components/kit";
 import { agoText, fmtTime, isSameDay, fmtDateTime } from "@/lib/format";
 import { guard } from "@/lib/access";
 import { pageHead } from "@/lib/head";
+import { useMe } from "@/lib/me";
 import { useData } from "@/lib/store";
 
 const AgentMap = lazy(() => import("@/components/AgentMap"));
@@ -20,6 +21,8 @@ function MapSkeleton() {
 
 function MapPage() {
   const { data } = useData();
+  // An ekspeditor uses the map for shop locations only; agents and their visits are not theirs to see.
+  const shopsOnly = useMe().role === "ekspeditor";
   const [selected, setSelected] = useState<string | null>(null);
   const onSelect = useCallback((id: string) => setSelected(id), []);
   const now = new Date();
@@ -30,8 +33,8 @@ function MapPage() {
   return (
     <div>
       <PageTitle
-        title="Agentlar xaritasi"
-        subtitle={`${data.agents.filter((a) => a.active).length} ta agent faol`}
+        title={shopsOnly ? "Xarita" : "Agentlar xaritasi"}
+        subtitle={shopsOnly ? `${data.clients.filter((c) => c.lat != null && c.lng != null).length} ta do'kon xaritada` : `${data.agents.filter((a) => a.active).length} ta agent faol`}
       />
 
       <div className="relative isolate z-0 h-[46dvh] min-h-64 overflow-hidden rounded-2xl border shadow-card md:h-[420px]">
@@ -42,6 +45,7 @@ function MapPage() {
         </ClientOnly>
       </div>
 
+      {shopsOnly ? null : <>
       <h2 className="mt-5 mb-2 font-bold">Agentlar</h2>
       {data.agents.length === 0 ? <Empty>Hozircha agentlar yo'q. Xodimlar bo'limida agent tayinlang.</Empty> : null}
       <ul className="space-y-2">
@@ -103,6 +107,7 @@ function MapPage() {
           ))}
         </Card>
       )}
+      </>}
     </div>
   );
 }

@@ -43,7 +43,7 @@ function SignedInLayout() {
   const { me } = Route.useRouteContext();
   useLiveUpdates();
   if (!me.role) return <Waiting name={me.name} />;
-  if (me.role === "agent" && !hasAnyPage(me)) return <NoAccess name={me.name} />;
+  if (me.role !== "rahbar" && !hasAnyPage(me)) return <NoAccess name={me.name} />;
   return (
     <AppShell me={me}>
       <Outlet />

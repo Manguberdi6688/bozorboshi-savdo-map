@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { can, canUse, guard, hasAnyPage, homePath, type Page } from "@/lib/access";
-import { allPermissions, noPermissions, normalizePermissions, PERMISSION_DEFINITIONS } from "@/lib/permissions";
+import { allPermissions, defaultPermissions, noPermissions, normalizePermissions, permissionList, permissionsForRole } from "@/lib/permissions";
 
 const ALL: Page[] = ["home", "orders", "stock", "clients", "map", "cash", "staff"];
 const director = { role: "rahbar" as const, permissions: noPermissions() };
@@ -30,7 +30,7 @@ describe("rollar va dostuplar", () => {
 
 
 describe("individual permission controls", () => {
-  for (const { key } of PERMISSION_DEFINITIONS) {
+  for (const { key } of permissionList("agent")) {
     it(`${key} is off unless the director enables it`, () => {
       const limited = { ...agent, permissions: noPermissions() };
       expect(canUse(limited, key)).toBe(false);
@@ -54,5 +54,53 @@ describe("individual permission controls", () => {
   it("stored permission values fail closed", () => {
     expect(normalizePermissions({ orders: "true", stock: 1, debts: true })).toEqual({ ...noPermissions(), debts: true });
     expect(normalizePermissions(null)).toEqual(noPermissions());
+  });
+});
+
+describe("ekspeditor dostuplari", () => {
+  const eks = (permissions = defaultPermissions("ekspeditor")) => ({ role: "ekspeditor" as const, permissions });
+  const pages: Page[] = [...ALL, "delivery"];
+
+  it("yangi ekspeditorda faqat yetkazib berish, to'lov va xarita yoqilgan", () => {
+    const on = permissionList("ekspeditor").filter(({ key }) => defaultPermissions("ekspeditor")[key]).map(({ key }) => key);
+    expect(on).toEqual(["delivery", "payments", "routes"]);
+    expect(pages.filter((p) => can(eks(), p))).toEqual(["map", "delivery"]);
+    expect(homePath(eks())).toBe("/yetkazib-berish");
+  });
+
+  it("ekspeditor ro'yxatida agentning barcha dostuplari va yetkazib berish bor", () => {
+    expect(permissionList("ekspeditor").map(({ key }) => key).sort()).toEqual(
+      [...permissionList("agent").map(({ key }) => key), "delivery"].sort(),
+    );
+  });
+
+  it("o'chirilgan dostup ekspeditordan tugma va bo'limni yashiradi", () => {
+    const noDelivery = eks({ ...defaultPermissions("ekspeditor"), delivery: false });
+    expect(canUse(noDelivery, "delivery")).toBe(false);
+    expect(can(noDelivery, "delivery")).toBe(true); // to'lov uchun ochiq qoladi
+    const noPay = eks({ ...defaultPermissions("ekspeditor"), payments: false });
+    expect(canUse(noPay, "payments")).toBe(false);
+    const neither = eks({ ...defaultPermissions("ekspeditor"), delivery: false, payments: false });
+    expect(can(neither, "delivery")).toBe(false);
+    expect(homePath(neither)).toBe("/xarita");
+    expect(can(eks({ ...defaultPermissions("ekspeditor"), routes: false }), "map")).toBe(false);
+  });
+
+  it("rahbar yoqqan qo'shimcha dostup ekspeditorga bo'limni ochadi", () => {
+    for (const [key, page] of [["orders", "orders"], ["stock", "stock"], ["accounting", "cash"], ["reports", "home"], ["debts", "clients"]] as const) {
+      expect(can(eks(), page)).toBe(false);
+      expect(can(eks({ ...defaultPermissions("ekspeditor"), [key]: true }), page)).toBe(true);
+    }
+  });
+
+  it("hamma dostupi o'chirilgan ekspeditor hech narsani ko'rmaydi", () => {
+    expect(hasAnyPage(eks(noPermissions()))).toBe(false);
+  });
+
+  it("agent hech qachon yetkazib berish huquqini olmaydi", () => {
+    expect(canUse(agent, "delivery")).toBe(false);
+    expect(can(agent, "delivery")).toBe(false);
+    expect(permissionsForRole("agent", allPermissions()).delivery).toBe(false);
+    expect(permissionsForRole("ekspeditor", allPermissions()).delivery).toBe(true);
   });
 });
