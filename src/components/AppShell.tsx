@@ -28,7 +28,10 @@ function Logo() {
 
 export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const signOut = useSignOut();
-  const nav = NAV.filter((n) => can(me, n.page));
+  // An ekspeditor's map shows shops only, so it is not called the agents' map.
+  const nav = NAV.filter((n) => can(me, n.page)).map((n) =>
+    n.page === "map" && me.role === "ekspeditor" ? { ...n, label: "Xarita" } : n,
+  );
   const staff = can(me, "staff");
 
   return (

@@ -14,3 +14,4 @@
 - [x] Verify permission editing and enforcement in the running app
 - [ ] Test everything in the running app
 - [x] Repair and verify order saving with real Lovable Cloud records
+- [x] Ekspeditor access switches: same "Beriladigan dostuplar" section in the add/edit form, saved with the profile, enforced in menu, buttons and Cloud; checked in the running app

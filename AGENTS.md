@@ -42,4 +42,5 @@ use the editor.
 
 - Shop reads use `list_clients` through the shared store; direct client SELECT excludes debt. Why: the database masks debt for agents without debt or payment access.
 - Permission switches gate shared action controls and route navigation; privileged writes recheck permissions in Cloud. Why: hiding a control is not authorization.
+- Permission keys, each role's switch list and its starting values live in `src/lib/permissions.ts`; `canUse`/`can` in `src/lib/access.ts` apply them to agents and ekspeditors alike (tested in `src/test/access.test.ts`), and Cloud checks the same keys with `is_staff` + `has_permission`. Why: one switch must mean the same thing in the form, the menu and the database.
 - Receipt text is built by pure functions in `src/lib/receipt.ts` (tested in `src/test/receipt.test.ts`) and sent with the shared `TelegramReceiptButton` / `ReceiptDone` from `src/components/Receipt.tsx` via a Telegram share link, no bot. Why: one receipt format on every screen and no paid API.
