@@ -22,7 +22,8 @@ function MapSkeleton() {
 function MapPage() {
   const { data } = useData();
   // An ekspeditor uses the map for shop locations only; agents and their visits are not theirs to see.
-  const shopsOnly = useMe().role === "ekspeditor";
+  const role = useMe().role;
+  const shopsOnly = role === "ekspeditor" || role === "operator";
   const [selected, setSelected] = useState<string | null>(null);
   const onSelect = useCallback((id: string) => setSelected(id), []);
   const now = new Date();

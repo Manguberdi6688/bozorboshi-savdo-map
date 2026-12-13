@@ -9,7 +9,7 @@ import { agentEmail } from "@/lib/agent-auth";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/auth")({
-  head: () => pageHead("Kirish", "SavdoPro: rahbar email bilan, agent va ekspeditor esa rahbar bergan login va parol bilan kiradi."),
+  head: () => pageHead("Kirish", "SavdoPro: rahbar email bilan, xodimlar esa rahbar bergan login va parol bilan kiradi."),
   component: AuthPage,
 });
 
@@ -128,7 +128,7 @@ function AuthPage() {
     }
   }
 
-  const title = tab === "agent" ? "Agent / Ekspeditor kirishi" : mode === "kirish" ? "Rahbar kirishi" : mode === "royxat" ? "Ro'yxatdan o'tish" : "Parolni tiklash";
+  const title = tab === "agent" ? "Xodim kirishi" : mode === "kirish" ? "Rahbar kirishi" : mode === "royxat" ? "Ro'yxatdan o'tish" : "Parolni tiklash";
 
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
@@ -172,7 +172,7 @@ function AuthPage() {
                     className={`h-10 rounded-lg px-1 text-xs font-semibold transition-colors ${tab === value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
                     onClick={() => changeTab(value)}
                   >
-                    {value === "rahbar" ? "Rahbar" : "Agent / Ekspeditor"}
+                    {value === "rahbar" ? "Rahbar" : "Xodim"}
                   </button>
                 ))}
               </div>
@@ -213,7 +213,7 @@ function AuthPage() {
                   <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl text-base font-semibold">
                     {busy ? "Kuting…" : "Kirish"}
                   </Button>
-                  <p className="text-center text-sm text-muted-foreground">Agent va Ekspeditor hisobini faqat rahbar yaratadi va yangilaydi.</p>
+                  <p className="text-center text-sm text-muted-foreground">Agent, Ekspeditor va Operator hisobini faqat rahbar yaratadi va yangilaydi.</p>
                 </form>
               ) : (
                 <>

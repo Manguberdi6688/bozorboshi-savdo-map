@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Home, LogOut, MapPin, Package, ShoppingCart, Store, Truck, Users, Wallet } from "lucide-react";
+import { Home, Inbox, LogOut, MapPin, Package, ShoppingCart, Store, Truck, Users, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { can, type Page } from "@/lib/access";
@@ -8,6 +8,7 @@ import type { Me } from "@/lib/types";
 const NAV = [
   { page: "home", to: "/", label: "Bosh sahifa", short: "Asosiy", icon: Home },
   { page: "orders", to: "/buyurtmalar", label: "Buyurtmalar", short: "Buyurtma", icon: ShoppingCart },
+  { page: "incoming", to: "/kelgan-buyurtmalar", label: "Agentlar buyurtmalari", short: "Kelgan", icon: Inbox },
   { page: "delivery", to: "/yetkazib-berish", label: "Yetkazib berish", short: "Yetkazish", icon: Truck },
   { page: "stock", to: "/ombor", label: "Ombor", short: "Ombor", icon: Package },
   { page: "clients", to: "/mijozlar", label: "Mijozlar va qarzlar", short: "Mijozlar", icon: Store },
@@ -15,7 +16,7 @@ const NAV = [
   { page: "cash", to: "/kassa", label: "Kassa", short: "Kassa", icon: Wallet },
 ] as const satisfies readonly { page: Page; to: string; label: string; short: string; icon: unknown }[];
 
-export const ROLE_LABEL = { rahbar: "Rahbar", agent: "Agent", ekspeditor: "Ekspeditor" } as const;
+export const ROLE_LABEL = { rahbar: "Rahbar", agent: "Agent", ekspeditor: "Ekspeditor", operator: "Operator" } as const;
 
 function Logo() {
   return (
@@ -28,9 +29,9 @@ function Logo() {
 
 export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const signOut = useSignOut();
-  // An ekspeditor's map shows shops only, so it is not called the agents' map.
+  // Only the director and agents see agents on the map; for the others it shows shops only.
   const nav = NAV.filter((n) => can(me, n.page)).map((n) =>
-    n.page === "map" && me.role === "ekspeditor" ? { ...n, label: "Xarita" } : n,
+    n.page === "map" && me.role !== "rahbar" && me.role !== "agent" ? { ...n, label: "Xarita" } : n,
   );
   const staff = can(me, "staff");
 

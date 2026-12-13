@@ -68,7 +68,7 @@ function OrdersPage() {
                         <div className="min-w-0">
                           <div className="truncate font-bold">{clientName(o.clientId)}</div>
                           <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                            №{o.number} · {fmtDateTime(o.date)}{o.deliveryStatus === "delivered" ? " · Topshirilgan" : ""}
+                            №{o.number} · {fmtDateTime(o.date)}{o.deliveryStatus === "delivered" ? " · Topshirilgan" : o.deliveryStatus === "new" ? " · Tasdiq kutilmoqda" : ""}
                           </div>
                         </div>
                         <div className="text-right">
@@ -236,7 +236,7 @@ function OrderForm({ onDone }: { onDone: () => void }) {
     void run(
       async () => {
         if (mayPay) checkSplit(total, toPayments(pay), creditAmount(credit, total, toPayments(pay)));
-        created = await actions.createOrder({ clientId, agentId: agent, items: lines.map((l) => ({ productId: l.productId, qty: l.qty, ...(mayPrice ? { price: l.price } : {}) })), payments: mayPay ? toPayments(pay) : toPayments(NO_PAY) });
+        created = await actions.createOrder({ clientId, agentId: agent, items: lines.map((l) => ({ productId: l.productId, qty: l.qty, ...(mayPrice ? { price: l.price } : {}) })), payments: mayPay ? toPayments(pay) : toPayments(NO_PAY), needsConfirm: me.role !== "rahbar" });
       },
       "Buyurtma saqlandi",
       // Stay on a confirmation so the receipt can be sent; close only if the order is not on screen.

@@ -51,7 +51,8 @@ function DeliveryPage() {
   const client = (id: string) => data.clients.find((c) => c.id === id);
 
   const active = data.orders
-    .filter((o) => o.deliveryStatus === "confirmed" || o.paid < o.total)
+    // Orders still waiting for the Operator are not in the delivery queue.
+    .filter((o) => o.deliveryStatus !== "new" && (o.deliveryStatus === "confirmed" || o.paid < o.total))
     .sort((a, b) => {
       const region = (client(a.clientId)?.region ?? "").localeCompare(client(b.clientId)?.region ?? "");
       return region || Date.parse(a.date) - Date.parse(b.date);

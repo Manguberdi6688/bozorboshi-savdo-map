@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { PERMISSION_DEFINITIONS, type AgentPermissions } from "./permissions";
+import { PERMISSION_DEFINITIONS, STAFF_ROLES, type AgentPermissions } from "./permissions";
 
-export const staffAccountRoleSchema = z.enum(["agent", "ekspeditor"]);
+export const staffAccountRoleSchema = z.enum(STAFF_ROLES);
 export type StaffAccountRole = z.infer<typeof staffAccountRoleSchema>;
 
 export const agentCredentialsSchema = z.object({

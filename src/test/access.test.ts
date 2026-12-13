@@ -104,3 +104,33 @@ describe("ekspeditor dostuplari", () => {
     expect(permissionsForRole("ekspeditor", allPermissions()).delivery).toBe(true);
   });
 });
+
+describe("operator dostuplari", () => {
+  const op = (permissions = defaultPermissions("operator")) => ({ role: "operator" as const, permissions });
+  const pages: Page[] = [...ALL, "delivery", "incoming"];
+
+  it("yangi operatorda faqat buyurtmalarni tasdiqlash, ombor va yetkazib berishga chiqarish yoqilgan", () => {
+    const on = permissionList("operator").filter(({ key }) => defaultPermissions("operator")[key]).map(({ key }) => key);
+    expect(on).toEqual(["confirm_orders", "stock", "dispatch"]);
+    expect(pages.filter((p) => can(op(), p))).toEqual(["stock", "incoming"]);
+    expect(homePath(op())).toBe("/kelgan-buyurtmalar");
+  });
+
+  it("o'chirilgan dostup operatordan bo'lim va tugmani yashiradi", () => {
+    expect(can(op({ ...defaultPermissions("operator"), confirm_orders: false }), "incoming")).toBe(false);
+    expect(can(op({ ...defaultPermissions("operator"), stock: false }), "stock")).toBe(false);
+    expect(canUse(op({ ...defaultPermissions("operator"), dispatch: false }), "dispatch")).toBe(false);
+    expect(hasAnyPage(op(noPermissions()))).toBe(false);
+  });
+
+  it("tasdiqlash huquqi faqat operatorda bo'ladi", () => {
+    const eks = { role: "ekspeditor" as const, permissions: allPermissions() };
+    for (const other of [agent, eks]) {
+      expect(canUse(other, "confirm_orders")).toBe(false);
+      expect(can(other, "incoming")).toBe(false);
+    }
+    expect(permissionsForRole("agent", allPermissions()).confirm_orders).toBe(false);
+    expect(permissionsForRole("operator", allPermissions()).delivery).toBe(false);
+    expect(can(director, "incoming")).toBe(true);
+  });
+});

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { agentCredentialsSchema, agentEmail, normalizeLogin, validateAgentDetails, type AgentCredentials } from "./agent-auth";
-import { permissionsForRole } from "./permissions";
+import { permissionsForRole, STAFF_ROLES } from "./permissions";
 
 type AgentResult = { ok: true } | { ok: false; error: string };
 const GENERIC = "Xodimni saqlab bo'lmadi. Qayta urinib ko'ring.";
@@ -75,7 +75,7 @@ export const updateAgent = createServerFn({ method: "POST" })
     const login = normalizeLogin(data.login);
 
     const [targetRole, oldProfile, conflict] = await Promise.all([
-      context.supabase.from("user_roles").select("role").eq("user_id", data.id).in("role", ["agent", "ekspeditor"]).maybeSingle(),
+      context.supabase.from("user_roles").select("role").eq("user_id", data.id).in("role", [...STAFF_ROLES]).maybeSingle(),
       context.supabase.from("profiles").select("name, login, region, permissions").eq("id", data.id).single(),
       context.supabase.from("profiles").select("id").eq("login", login).neq("id", data.id).maybeSingle(),
     ]);

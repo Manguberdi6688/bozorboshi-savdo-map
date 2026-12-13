@@ -1,6 +1,6 @@
 import type { AgentPermissions } from "./permissions";
 
-export type Role = "rahbar" | "agent" | "ekspeditor";
+export type Role = "rahbar" | "agent" | "ekspeditor" | "operator";
 
 /** The signed-in person. `role` is null until a Rahbar approves the account. */
 export type Me = { id: string; email: string; name: string; role: Role | null; permissions: AgentPermissions };
@@ -81,7 +81,8 @@ export type Order = {
   /** Sum of `payments`; the rest of `total` went to the shop's debt (nasiya). */
   paid: number;
   payments: Payments;
-  deliveryStatus: "confirmed" | "delivered";
+  /** "new" waits for the Operator; "confirmed" is in the delivery queue. */
+  deliveryStatus: "new" | "confirmed" | "delivered";
   deliveredAt: string | null;
   /** Legacy orders already deducted stock when they were created. */
   stockDeducted: boolean;
@@ -124,4 +125,6 @@ export type Data = {
   staff: StaffMember[];
   /** Balance of each account over all entries (zeros for people who may not see cash). */
   balances: Payments;
+  /** Agent id -> name, for people who see every agent's orders (empty for the rest). */
+  agentNames: Record<string, string>;
 };

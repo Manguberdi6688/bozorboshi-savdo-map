@@ -3,7 +3,9 @@ import {
   accountBalances,
   addCashOp,
   checkSplit,
+  confirmOrder,
   createOrder,
+  ordersByAgent,
   deliverOrder,
   payDebt,
   processReturn,
@@ -196,5 +198,36 @@ describe("do'kon qo'shish", () => {
     expect(() => add("Chilonzor", " ")).toThrow();
     expect(() => add("chilonzor", "BARAKA")).toThrow();
     expect(add("Yunusobod", "Baraka").clients).toHaveLength(2);
+  });
+});
+
+describe("operator tasdig'i", () => {
+  const input = { clientId: "c", agentId: "a1", items: [{ productId: "p", qty: 1 }], payments: pay() };
+
+  it("xodim buyurtmasi tasdiqlanmaguncha yetkazib berishga chiqmaydi", () => {
+    const d = createOrder(base, { ...input, needsConfirm: true }, ctx);
+    const id = d.orders[0]?.id ?? "";
+    expect(d.orders[0]?.deliveryStatus).toBe("new");
+    expect(() => deliverOrder(d, id, ctx)).toThrow("Buyurtma hali tasdiqlanmagan");
+    const ok = confirmOrder(d, id);
+    expect(ok.orders[0]?.deliveryStatus).toBe("confirmed");
+    expect(() => confirmOrder(ok, id)).toThrow();
+    expect(deliverOrder(ok, id, ctx).orders[0]?.deliveryStatus).toBe("delivered");
+  });
+
+  it("rahbar buyurtmasi darhol tasdiqlangan bo'ladi", () => {
+    expect(createOrder(base, input, ctx).orders[0]?.deliveryStatus).toBe("confirmed");
+  });
+
+  it("buyurtmalar agent bo'yicha guruhlanadi va summasi hisoblanadi", () => {
+    let d = createOrder(base, { ...input, items: [{ productId: "p", qty: 2 }] }, ctx);
+    d = createOrder(d, input, ctx);
+    d = createOrder(d, { ...input, agentId: "a2" }, ctx);
+    d = createOrder(d, { ...input, agentId: null }, ctx);
+    expect(ordersByAgent(d.orders).map((g) => [g.agentId, g.orders.length, g.total])).toEqual([
+      ["a1", 2, 36000],
+      ["a2", 1, 12000],
+      [null, 1, 12000],
+    ]);
   });
 });

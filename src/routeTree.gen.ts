@@ -15,6 +15,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedBuyurtmalarRouteImport } from './routes/_authenticated/buyurtmalar'
 import { Route as AuthenticatedKassaRouteImport } from './routes/_authenticated/kassa'
+import { Route as AuthenticatedKelganBuyurtmalarRouteImport } from './routes/_authenticated/kelgan-buyurtmalar'
 import { Route as AuthenticatedMijozlarRouteImport } from './routes/_authenticated/mijozlar'
 import { Route as AuthenticatedOmborRouteImport } from './routes/_authenticated/ombor'
 import { Route as AuthenticatedXaritaRouteImport } from './routes/_authenticated/xarita'
@@ -51,6 +52,12 @@ const AuthenticatedKassaRoute = AuthenticatedKassaRouteImport.update({
   path: '/kassa',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedKelganBuyurtmalarRoute =
+  AuthenticatedKelganBuyurtmalarRouteImport.update({
+    id: '/kelgan-buyurtmalar',
+    path: '/kelgan-buyurtmalar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMijozlarRoute = AuthenticatedMijozlarRouteImport.update({
   id: '/mijozlar',
   path: '/mijozlar',
@@ -84,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/buyurtmalar': typeof AuthenticatedBuyurtmalarRoute
   '/kassa': typeof AuthenticatedKassaRoute
+  '/kelgan-buyurtmalar': typeof AuthenticatedKelganBuyurtmalarRoute
   '/mijozlar': typeof AuthenticatedMijozlarRoute
   '/ombor': typeof AuthenticatedOmborRoute
   '/xarita': typeof AuthenticatedXaritaRoute
@@ -95,6 +103,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/buyurtmalar': typeof AuthenticatedBuyurtmalarRoute
   '/kassa': typeof AuthenticatedKassaRoute
+  '/kelgan-buyurtmalar': typeof AuthenticatedKelganBuyurtmalarRoute
   '/mijozlar': typeof AuthenticatedMijozlarRoute
   '/ombor': typeof AuthenticatedOmborRoute
   '/xarita': typeof AuthenticatedXaritaRoute
@@ -109,6 +118,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/buyurtmalar': typeof AuthenticatedBuyurtmalarRoute
   '/_authenticated/kassa': typeof AuthenticatedKassaRoute
+  '/_authenticated/kelgan-buyurtmalar': typeof AuthenticatedKelganBuyurtmalarRoute
   '/_authenticated/mijozlar': typeof AuthenticatedMijozlarRoute
   '/_authenticated/ombor': typeof AuthenticatedOmborRoute
   '/_authenticated/xarita': typeof AuthenticatedXaritaRoute
@@ -124,6 +134,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/buyurtmalar'
     | '/kassa'
+    | '/kelgan-buyurtmalar'
     | '/mijozlar'
     | '/ombor'
     | '/xarita'
@@ -135,6 +146,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/buyurtmalar'
     | '/kassa'
+    | '/kelgan-buyurtmalar'
     | '/mijozlar'
     | '/ombor'
     | '/xarita'
@@ -148,6 +160,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/buyurtmalar'
     | '/_authenticated/kassa'
+    | '/_authenticated/kelgan-buyurtmalar'
     | '/_authenticated/mijozlar'
     | '/_authenticated/ombor'
     | '/_authenticated/xarita'
@@ -206,6 +219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedKassaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/kelgan-buyurtmalar': {
+      id: '/_authenticated/kelgan-buyurtmalar'
+      path: '/kelgan-buyurtmalar'
+      fullPath: '/kelgan-buyurtmalar'
+      preLoaderRoute: typeof AuthenticatedKelganBuyurtmalarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mijozlar': {
       id: '/_authenticated/mijozlar'
       path: '/mijozlar'
@@ -247,6 +267,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedBuyurtmalarRoute: typeof AuthenticatedBuyurtmalarRoute
   AuthenticatedKassaRoute: typeof AuthenticatedKassaRoute
+  AuthenticatedKelganBuyurtmalarRoute: typeof AuthenticatedKelganBuyurtmalarRoute
   AuthenticatedMijozlarRoute: typeof AuthenticatedMijozlarRoute
   AuthenticatedOmborRoute: typeof AuthenticatedOmborRoute
   AuthenticatedXaritaRoute: typeof AuthenticatedXaritaRoute
@@ -258,6 +279,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBuyurtmalarRoute: AuthenticatedBuyurtmalarRoute,
   AuthenticatedKassaRoute: AuthenticatedKassaRoute,
+  AuthenticatedKelganBuyurtmalarRoute: AuthenticatedKelganBuyurtmalarRoute,
   AuthenticatedMijozlarRoute: AuthenticatedMijozlarRoute,
   AuthenticatedOmborRoute: AuthenticatedOmborRoute,
   AuthenticatedXaritaRoute: AuthenticatedXaritaRoute,

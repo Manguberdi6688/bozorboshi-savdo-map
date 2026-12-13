@@ -27,7 +27,7 @@ function asBalances(v: unknown): Payments {
 
 async function fetchData(): Promise<Data> {
   // One read for every role: row access rules return only what the person's role and switches allow.
-  const [products, costs, clients, orders, cash, visits, profiles, roles, balance, returns] = await Promise.all([
+  const [products, costs, clients, orders, cash, visits, profiles, roles, balance, returns, agentNames] = await Promise.all([
     supabase.from("products").select("*").order("created_at", { ascending: false }).order("name"),
     supabase.from("product_costs").select("*"),
     supabase.rpc("list_clients"),
@@ -38,8 +38,9 @@ async function fetchData(): Promise<Data> {
     supabase.from("user_roles").select("user_id, role"),
     supabase.rpc("cash_balances"),
     supabase.from("returns").select("*, return_items(*)").order("created_at", { ascending: false }).limit(500),
+    supabase.rpc("list_agent_names"),
   ]);
-  for (const r of [products, costs, clients, orders, cash, visits, profiles, roles, balance, returns]) {
+  for (const r of [products, costs, clients, orders, cash, visits, profiles, roles, balance, returns, agentNames]) {
     if (r.error) throw new Error(GENERIC, { cause: r.error });
   }
 
@@ -104,7 +105,7 @@ async function fetchData(): Promise<Data> {
       total: o.total,
       paid: o.paid,
       payments: { naqd: o.paid_naqd, karta: o.paid_karta, bank: o.paid_bank },
-      deliveryStatus: o.delivery_status === "delivered" ? "delivered" : "confirmed",
+      deliveryStatus: o.delivery_status === "delivered" ? "delivered" : o.delivery_status === "new" ? "new" : "confirmed",
       deliveredAt: o.delivered_at,
       stockDeducted: o.stock_deducted,
       items: o.order_items.map((it) => ({
@@ -143,6 +144,7 @@ async function fetchData(): Promise<Data> {
       })),
     })),
     balances: asBalances(balance.data),
+    agentNames: Object.fromEntries((agentNames.data ?? []).map((a) => [a.id, a.name])),
   };
 }
 
@@ -209,6 +211,12 @@ export function useActions() {
       await refresh();
       // The saved order as the database wrote it, for the receipt.
       return current().orders.find((o) => !before.has(o.id) && o.clientId === input.clientId);
+    },
+    /** Operator: confirms a waiting order and sends it to the delivery queue. */
+    async confirmOrder(orderId: string) {
+      rules.confirmOrder(current(), orderId);
+      fail((await supabase.rpc("confirm_order", { p_order: orderId })).error);
+      await refresh();
     },
     async deliverOrder(orderId: string) {
       rules.deliverOrder(current(), orderId, ctx());

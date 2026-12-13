@@ -508,6 +508,7 @@ export type Database = {
         Args: { p_karta: number; p_naqd: number; p_order: string }
         Returns: undefined
       }
+      confirm_order: { Args: { p_order: string }; Returns: undefined }
       create_order: {
         Args: {
           p_agent?: string
@@ -530,6 +531,13 @@ export type Database = {
         Returns: boolean
       }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      list_agent_names: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
       list_clients: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -593,7 +601,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "rahbar" | "agent" | "ekspeditor"
+      app_role: "rahbar" | "agent" | "ekspeditor" | "operator"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -721,7 +729,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["rahbar", "agent", "ekspeditor"],
+      app_role: ["rahbar", "agent", "ekspeditor", "operator"],
     },
   },
 } as const

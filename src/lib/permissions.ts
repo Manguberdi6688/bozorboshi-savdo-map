@@ -10,25 +10,41 @@ export const PERMISSION_DEFINITIONS = [
   { key: "accounting", label: "Buxgalteriya bo'limiga kirish" },
   // Marking an order delivered is delivery staff work: only an Ekspeditor can hold it.
   { key: "delivery", label: "Yetkazib berish (Topshirildi)" },
+  // Confirming agents' orders and releasing them to delivery is Operator work.
+  { key: "confirm_orders", label: "Barcha agentlar buyurtmalarini ko'rish va tasdiqlash" },
+  { key: "dispatch", label: "Yetkazib berishga chiqarish" },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSION_DEFINITIONS)[number]["key"];
 export type AgentPermissions = Record<PermissionKey, boolean>;
 /** Roles whose access the director sets with switches. */
-export type StaffRole = "agent" | "ekspeditor";
+export type StaffRole = "agent" | "ekspeditor" | "operator";
+export const STAFF_ROLES = ["agent", "ekspeditor", "operator"] as const satisfies readonly StaffRole[];
 type Definition = { key: PermissionKey; label: string };
 
-const EKSPEDITOR_FIRST: readonly PermissionKey[] = ["delivery", "payments", "routes"];
-const EKSPEDITOR_LABEL: Partial<Record<PermissionKey, string>> = { routes: "Xarita / Marshrutlarni ko'rish" };
+/** Switches that only one role can hold; everyone else has them forced off. */
+export const ROLE_ONLY: Partial<Record<PermissionKey, StaffRole>> = {
+  delivery: "ekspeditor",
+  confirm_orders: "operator",
+  dispatch: "operator",
+};
+/** What a new account of each role starts with, shown first in its list. Agents start with everything. */
+const STARTS_WITH: Record<Exclude<StaffRole, "agent">, readonly PermissionKey[]> = {
+  ekspeditor: ["delivery", "payments", "routes"],
+  operator: ["confirm_orders", "stock", "dispatch"],
+};
+const NON_AGENT_LABEL: Partial<Record<PermissionKey, string>> = { routes: "Xarita / Marshrutlarni ko'rish" };
 
 /** The switches the director sees for a role, in display order. */
 export function permissionList(role: StaffRole): readonly Definition[] {
-  if (role === "agent") return PERMISSION_DEFINITIONS.filter(({ key }) => key !== "delivery");
-  const byKey = new Map<PermissionKey, Definition>(PERMISSION_DEFINITIONS.map((d) => [d.key, d]));
-  const ordered = [...EKSPEDITOR_FIRST, ...PERMISSION_DEFINITIONS.map((d) => d.key).filter((k) => !EKSPEDITOR_FIRST.includes(k))];
+  const own = PERMISSION_DEFINITIONS.filter(({ key }) => ROLE_ONLY[key] == null || ROLE_ONLY[key] === role);
+  if (role === "agent") return own;
+  const first = STARTS_WITH[role];
+  const byKey = new Map<PermissionKey, Definition>(own.map((d) => [d.key, d]));
+  const ordered = [...first, ...own.map((d) => d.key).filter((k) => !first.includes(k))];
   return ordered.flatMap((key) => {
     const def = byKey.get(key);
-    return def ? [{ key, label: EKSPEDITOR_LABEL[key] ?? def.label }] : [];
+    return def ? [{ key, label: NON_AGENT_LABEL[key] ?? def.label }] : [];
   });
 }
 
@@ -47,11 +63,12 @@ export function allPermissionsFor(role: StaffRole): AgentPermissions {
 
 /**
  * What a new account starts with. Agents get everything and the director switches off what they
- * may not use; an Ekspeditor gets delivery, payments and the map, and the director switches on the rest.
+ * may not use; an Ekspeditor gets delivery, payments and the map, an Operator gets order confirmation,
+ * stock and dispatch, and the director switches on the rest.
  */
 export function defaultPermissions(role: StaffRole): AgentPermissions {
   if (role === "agent") return allPermissionsFor("agent");
-  return { ...noPermissions(), delivery: true, payments: true, routes: true };
+  return { ...noPermissions(), ...Object.fromEntries(STARTS_WITH[role].map((key) => [key, true])) };
 }
 
 /** Stored JSON is always converted to a complete, boolean-only permission set. */

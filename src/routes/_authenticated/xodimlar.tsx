@@ -20,7 +20,7 @@ import { guard } from "@/lib/access";
 import type { AgentCredentials } from "@/lib/agent-auth";
 import { pageHead } from "@/lib/head";
 import { useMe } from "@/lib/me";
-import { defaultPermissions, permissionsForRole } from "@/lib/permissions";
+import { defaultPermissions, permissionsForRole, STAFF_ROLES, type StaffRole } from "@/lib/permissions";
 import { useActions, useData, useSubmit } from "@/lib/store";
 import type { Role, StaffMember } from "@/lib/types";
 
@@ -29,6 +29,13 @@ export const Route = createFileRoute("/_authenticated/xodimlar")({
   head: () => pageHead("Xodimlar va sozlamalar", "Agent yaratish, xodimlarga ruxsat berish va boshlang'ich sozlash."),
   component: StaffPage,
 });
+
+const asStaffRole = (v: string | null): StaffRole => STAFF_ROLES.find((r) => r === v) ?? "agent";
+const FORM_TITLE: Record<StaffRole, [add: string, edit: string]> = {
+  agent: ["Xodim qo'shish", "Xodimni tahrirlash"],
+  ekspeditor: ["Ekspeditor qo'shish", "Ekspeditorni tahrirlash"],
+  operator: ["Operator qo'shish", "Operatorni tahrirlash"],
+};
 
 const blankAgent: AgentCredentials = { role: "agent", name: "", login: "", password: "", region: "", permissions: defaultPermissions("agent") };
 
@@ -54,7 +61,7 @@ function StaffPage() {
   }
 
   function openEdit(member: StaffMember) {
-    const role = member.role === "ekspeditor" ? "ekspeditor" : "agent";
+    const role = asStaffRole(member.role);
     setEditing(member);
     setAgent({
       role,
@@ -102,7 +109,7 @@ function StaffPage() {
                       {s.name}
                       {s.id === me.id ? <span className="font-normal text-muted-foreground"> (siz)</span> : null}
                     </h2>
-                    {s.role === "agent" || s.role === "ekspeditor" ? (
+                    {s.role != null && s.role !== "rahbar" ? (
                       <div className="mt-1 space-y-0.5 text-sm text-muted-foreground">
                         <div className="truncate">Login: {s.login || "belgilanmagan"}</div>
                         <div className="truncate">Hudud: {s.region || "belgilanmagan"}</div>
@@ -117,7 +124,7 @@ function StaffPage() {
                 </div>
                 {s.id !== me.id ? (
                   <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
-                    {s.role === "agent" || s.role === "ekspeditor" ? (
+                    {s.role != null && s.role !== "rahbar" ? (
                       <Button variant="secondary" className="h-10 rounded-xl px-4 font-semibold" onClick={() => openEdit(s)}>
                         <Pencil /> Tahrirlash
                       </Button>
@@ -138,6 +145,15 @@ function StaffPage() {
                         onClick={() => setRole(s.id, "ekspeditor", `${s.name} endi Ekspeditor`)}
                       >
                         Ekspeditor qilish
+                      </Button>
+                    ) : null}
+                    {s.role !== "operator" ? (
+                      <Button
+                        variant="secondary"
+                        className="h-10 rounded-xl px-4 font-semibold"
+                        onClick={() => setRole(s.id, "operator", `${s.name} endi Operator`)}
+                      >
+                        Operator qilish
                       </Button>
                     ) : null}
                     {s.role !== "rahbar" ? (
@@ -169,11 +185,7 @@ function StaffPage() {
       <FormSheet
         open={agentOpen}
         onOpenChange={(open) => !saving && setAgentOpen(open)}
-        title={
-          agent.role === "ekspeditor"
-            ? editing ? "Ekspeditorni tahrirlash" : "Ekspeditor qo'shish"
-            : editing ? "Xodimni tahrirlash" : "Xodim qo'shish"
-        }
+        title={FORM_TITLE[agent.role][editing ? 1 : 0]}
         description={editing ? "Rol, login, hudud, parol yoki dostuplarni yangilang." : "Xodim shu login va parol bilan kiradi."}
       >
         <form
@@ -188,11 +200,12 @@ function StaffPage() {
           <Field label="Rol">
             <SelectInput value={agent.role} onChange={(e) => {
               // Each role starts from its own set of switches.
-              const role = e.target.value === "ekspeditor" ? "ekspeditor" : "agent";
+              const role = asStaffRole(e.target.value);
               if (role !== agent.role) patchAgent({ role, permissions: defaultPermissions(role) });
             }}>
               <option value="agent">Agent</option>
               <option value="ekspeditor">Ekspeditor</option>
+              <option value="operator">Operator</option>
             </SelectInput>
           </Field>
           <Field label="Xodim ismi">

@@ -12,4 +12,5 @@ export const EMPTY: Data = {
   orderSeq: 1000,
   staff: [],
   balances: { naqd: 0, karta: 0, bank: 0 },
+  agentNames: {},
 };

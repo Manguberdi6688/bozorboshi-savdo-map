@@ -10,6 +10,8 @@ export type OrderInput = {
   items: { productId: string; qty: number; price?: number }[];
   /** Money received now, split by account. Whatever is not paid becomes nasiya (the shop's debt). */
   payments: Payments;
+  /** Staff orders wait for the Operator; the director's own orders go straight to delivery. */
+  needsConfirm?: boolean;
 };
 
 export type ReturnInput = {
@@ -140,7 +142,7 @@ export function createOrder(data: Data, input: OrderInput, ctx: Ctx): Data {
     total,
     paid,
     payments: { ...input.payments },
-    deliveryStatus: "confirmed",
+    deliveryStatus: input.needsConfirm ? "new" : "confirmed",
     deliveredAt: null,
     stockDeducted: false,
   };
@@ -173,6 +175,7 @@ export function deliverOrder(data: Data, orderId: string, ctx: Ctx): Data {
   const order = data.orders.find((o) => o.id === orderId);
   if (!order) throw new Error("Buyurtma topilmadi");
   if (order.deliveryStatus === "delivered") return data;
+  if (order.deliveryStatus === "new") throw new Error("Buyurtma hali tasdiqlanmagan");
 
   const wanted = new Map<string, number>();
   for (const item of order.items) wanted.set(item.productId, (wanted.get(item.productId) ?? 0) + item.qty);
@@ -200,6 +203,23 @@ export function deliverOrder(data: Data, orderId: string, ctx: Ctx): Data {
   };
 }
 
+/** "Tasdiqlash / Omborga yuborish": a waiting order is confirmed and enters the delivery queue, once. */
+export function confirmOrder(data: Data, orderId: string): Data {
+  const order = data.orders.find((o) => o.id === orderId);
+  if (!order) throw new Error("Buyurtma topilmadi");
+  if (order.deliveryStatus !== "new") throw new Error("Buyurtma allaqachon tasdiqlangan");
+  return { ...data, orders: data.orders.map((o) => (o.id === orderId ? { ...o, deliveryStatus: "confirmed" } : o)) };
+}
+
+/** Orders grouped by the agent who took them, biggest group first; orders with no agent come last. */
+export function ordersByAgent(orders: Order[]): { agentId: string | null; orders: Order[]; total: number }[] {
+  const groups = new Map<string | null, Order[]>();
+  for (const o of orders) groups.set(o.agentId, [...(groups.get(o.agentId) ?? []), o]);
+  return [...groups.entries()]
+    .map(([agentId, list]) => ({ agentId, orders: list, total: list.reduce((s, o) => s + o.total, 0) }))
+    .sort((a, b) => Number(a.agentId == null) - Number(b.agentId == null) || b.orders.length - a.orders.length);
+}
+
 /** Cash/card collected at delivery; zero or a partial amount leaves the rest on the shop's debt. */
 export function collectDeliveryPayment(
   data: Data,
@@ -209,6 +229,7 @@ export function collectDeliveryPayment(
 ): Data {
   const order = data.orders.find((o) => o.id === orderId);
   if (!order) throw new Error("Buyurtma topilmadi");
+  if (order.deliveryStatus === "new") throw new Error("Buyurtma hali tasdiqlanmagan");
   const client = data.clients.find((c) => c.id === order.clientId);
   if (!client) throw new Error("Do'kon topilmadi");
   if (![payment.naqd, payment.karta].every((n) => Number.isFinite(n) && n >= 0)) {

@@ -27,7 +27,7 @@ export function AgentPermissionFields({
     <section className="rounded-2xl border bg-secondary/35 p-4" aria-labelledby={`${id}-title`}>
       <h3 id={`${id}-title`} className="font-bold">Beriladigan dostuplar</h3>
       <p className="mt-1 text-xs text-muted-foreground">
-        {role === "ekspeditor" ? "Ekspeditor" : "Agent"} ko'ra oladigan va bajara oladigan amallarni tanlang.
+        {role === "ekspeditor" ? "Ekspeditor" : role === "operator" ? "Operator" : "Agent"} ko'ra oladigan va bajara oladigan amallarni tanlang.
       </p>
 
       <div className="mt-4 flex items-center justify-between gap-3 border-b pb-3">

@@ -1,9 +1,9 @@
 // Which role and permission set may open each page. The database enforces the same split.
 import { redirect } from "@tanstack/react-router";
-import type { PermissionKey } from "./permissions";
+import { ROLE_ONLY, type PermissionKey } from "./permissions";
 import type { Me } from "./types";
 
-export type Page = "home" | "orders" | "stock" | "clients" | "map" | "cash" | "staff" | "delivery";
+export type Page = "home" | "orders" | "stock" | "clients" | "map" | "cash" | "staff" | "delivery" | "incoming";
 type Identity = Pick<Me, "role" | "permissions">;
 
 const PAGE_PERMISSION: Partial<Record<Page, PermissionKey>> = {
@@ -18,8 +18,9 @@ const PAGE_PERMISSION: Partial<Record<Page, PermissionKey>> = {
 export function canUse(me: Identity, permission: PermissionKey): boolean {
   if (me.role === "rahbar") return true;
   if (me.role == null) return false;
-  // Marking orders delivered is never an agent's right, whatever is stored.
-  if (permission === "delivery" && me.role !== "ekspeditor") return false;
+  // Delivery belongs to the Ekspeditor and order confirmation to the Operator, whatever is stored.
+  const only = ROLE_ONLY[permission];
+  if (only != null && me.role !== only) return false;
   return me.permissions[permission];
 }
 
@@ -28,9 +29,11 @@ export function can(me: Identity, page: Page): boolean {
   if (me.role == null || page === "staff") return false;
   // The delivery queue holds both the "Topshirildi" and the payment buttons.
   if (page === "delivery") return me.role === "ekspeditor" && (canUse(me, "delivery") || canUse(me, "payments"));
+  // "Kelib tushgan buyurtmalar": every agent's orders, for the Operator who may see them.
+  if (page === "incoming") return canUse(me, "confirm_orders");
   if (page === "clients") {
-    // An ekspeditor takes payments and opens routes from the delivery queue, so those two do not open the shop list.
-    if (me.role === "ekspeditor") return canUse(me, "debts") || canUse(me, "add_shop");
+    // Only an agent works from the shop list; for the others payments and routes do not open it.
+    if (me.role !== "agent") return canUse(me, "debts") || canUse(me, "add_shop");
     return canUse(me, "debts") || canUse(me, "add_shop") || canUse(me, "routes") || canUse(me, "payments");
   }
   const permission = PAGE_PERMISSION[page];
@@ -43,12 +46,13 @@ export function canReturn(role: Me["role"]): boolean {
 }
 
 export function hasAnyPage(me: Identity): boolean {
-  return me.role === "rahbar" || (["orders", "clients", "stock", "map", "home", "cash", "delivery"] as const).some((p) => can(me, p));
+  return me.role === "rahbar" || (["orders", "clients", "stock", "map", "home", "cash", "delivery", "incoming"] as const).some((p) => can(me, p));
 }
 
-export function homePath(me: Identity): "/" | "/buyurtmalar" | "/mijozlar" | "/ombor" | "/xarita" | "/kassa" | "/yetkazib-berish" {
+export function homePath(me: Identity): "/" | "/buyurtmalar" | "/mijozlar" | "/ombor" | "/xarita" | "/kassa" | "/yetkazib-berish" | "/kelgan-buyurtmalar" {
   if (me.role === "rahbar") return "/";
   if (can(me, "delivery")) return "/yetkazib-berish";
+  if (can(me, "incoming")) return "/kelgan-buyurtmalar";
   if (can(me, "orders")) return "/buyurtmalar";
   if (can(me, "home")) return "/";
   if (can(me, "clients")) return "/mijozlar";
