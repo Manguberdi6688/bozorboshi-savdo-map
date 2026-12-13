@@ -1,0 +1,16 @@
+# Roadmap
+- [ ] Ekspeditor role, director-managed Login/Parol accounts, delivery queue, stock deduction and delivery payments — implemented; end-to-end verification unfinished because credits ran out
+- [x] Shared data, sign-in, Rahbar/Agent roles, staff approval, "Boshlang'ich sozlash"
+- [x] Payment and return rules (split payments, 3 accounts, Rahbar-only returns)
+- [ ] Safe screen edges on the top bar
+- [ ] Payment forms: split across Naqd / Karta / Pul o'tkazish / Nasiya (order + debt payment)
+- [ ] Three balances on Kassa and the Rahbar dashboard; account picker for kirim/chiqim
+- [ ] Vozvrat button and form (Rahbar only)
+- [x] "Do'kon qo'shish" for agents: Hudud -> Do'kon -> Do'kon nomi, GPS, saved to shared data
+- [x] Shop registration preview checks: add, reload, update name/GPS, both entry points, field resets, saving/error states; full test suite and build clean
+- [x] Director-managed agent accounts: create/edit name, Login, Parol and hudud; agent-only Login/Parol sign-in
+- [x] Director-controlled agent permissions: nine switches, all enabled by default, saved with the profile
+- [x] Enforce agent permissions in navigation, actions and database policies/procedures
+- [x] Verify permission editing and enforcement in the running app
+- [ ] Test everything in the running app
+- [x] Repair and verify order saving with real Lovable Cloud records
