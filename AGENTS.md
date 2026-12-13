@@ -37,6 +37,7 @@ use the editor.
 - Gate date/"today" output on `ready` from `useData`. Why: avoids hydration mismatches.
 - Shop registration uses the shared `AddShopButton` (it hides itself without the `add_shop` right) on the clients and orders screens for directors and agents and on the director's home, writes through `register_shop`, and uses the signed-in database identity for visits. Why: one flow preserves shop history and prevents impersonation.
 - Leaflet lives only in `src/components/AgentMap.tsx`, loaded with `React.lazy` behind `<ClientOnly>`. Why: it touches `window` on import.
+- Driving routes come from the public OSRM service through the pure helpers in `src/lib/route.ts` (tested in `src/test/route.test.ts`); `AgentMap` only draws the result on its own layer. Why: route maths stays testable and the pin layer can redraw without wiping the route.
 - UI text is Uzbek (Latin). Shared page pieces (cards, bottom-sheet forms, inputs) come from `src/components/kit.tsx`.
 - PWA is manifest-only (`public/manifest.webmanifest`); no service worker. Why: offline was not requested and workers break previews.
 

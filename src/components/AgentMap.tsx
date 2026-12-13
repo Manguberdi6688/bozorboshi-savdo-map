@@ -1,7 +1,10 @@
 // Browser-only (Leaflet touches window on import): load with React.lazy behind <ClientOnly>.
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { useEffect, useRef } from "react";
+import { Navigation, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { distanceText, durationText, fetchDrivingRoute, type DrivingRoute, type LatLng } from "@/lib/route";
 import type { Agent, Client } from "@/lib/types";
 
 function initials(name: string) {
@@ -27,6 +30,28 @@ const HOME_ZOOM = 12;
 const STORE_COLOR = "#f59e0b";
 const AGENT_ON = "var(--primary)";
 const AGENT_OFF = "var(--muted-foreground)";
+const ROUTE_COLOR = "#2563eb";
+
+type RouteState = { shop: string; status: "locating" | "loading" } | { shop: string; status: "ready"; route: DrivingRoute };
+
+function locate(): Promise<LatLng> {
+  return new Promise((resolve, reject) => {
+    if (!("geolocation" in navigator)) return reject(new Error("Bu qurilmada joylashuvni aniqlab bo'lmaydi"));
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => reject(new Error("Joylashuv aniqlanmadi. Qurilmada joylashuvga ruxsat bering.")),
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  });
+}
+
+/** The person's own position: a blue dot with a white ring. */
+const ME_ICON = L.divIcon({
+  className: "",
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
+  html: `<span style="display:block;width:22px;height:22px;border-radius:9999px;background:${ROUTE_COLOR};border:3px solid #fff;box-shadow:0 0 0 2px ${ROUTE_COLOR}55,0 2px 4px rgb(0 0 0 / .35)"></span>`,
+});
 
 const escapeHtml = (v: string) => v.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
@@ -74,6 +99,46 @@ export default function AgentMap({
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const fitted = useRef(false);
+  const routeLayer = useRef<L.LayerGroup | null>(null);
+  // Each request gets a number; an answer for an older or cleared request is dropped.
+  const routeRun = useRef(0);
+  const [route, setRoute] = useState<RouteState | null>(null);
+
+  const clearRoute = useCallback(() => {
+    routeRun.current += 1;
+    routeLayer.current?.clearLayers();
+    setRoute(null);
+  }, []);
+
+  const showRoute = useCallback(async (shop: { name: string; lat: number; lng: number }) => {
+    const run = (routeRun.current += 1);
+    const stale = () => run !== routeRun.current;
+    routeLayer.current?.clearLayers();
+    map.current?.closePopup();
+    setRoute({ shop: shop.name, status: "locating" });
+    try {
+      const me = await locate();
+      if (stale()) return;
+      setRoute({ shop: shop.name, status: "loading" });
+      const found = await fetchDrivingRoute(me, shop).catch(() => null);
+      if (stale()) return;
+      if (!found) throw new Error("Yo'lni hisoblab bo'lmadi. Internetni tekshirib, qayta urinib ko'ring.");
+      const g = routeLayer.current;
+      const m = map.current;
+      if (!g || !m) return;
+      const line = L.polyline(found.path, { color: ROUTE_COLOR, weight: 7, opacity: 0.9, lineCap: "round", lineJoin: "round" }).addTo(g);
+      L.marker([me.lat, me.lng], { icon: ME_ICON, title: "Sizning joylashuvingiz", zIndexOffset: 3000 })
+        .bindPopup("Sizning joylashuvingiz")
+        .addTo(g);
+      m.invalidateSize();
+      m.fitBounds(line.getBounds().extend([me.lat, me.lng]).extend([shop.lat, shop.lng]), { paddingTopLeft: [40, 104], paddingBottomRight: [40, 40] });
+      setRoute({ shop: shop.name, status: "ready", route: found });
+    } catch (e) {
+      if (stale()) return;
+      setRoute(null);
+      toast.error(e instanceof Error ? e.message : "Yo'lni hisoblab bo'lmadi");
+    }
+  }, []);
 
   useEffect(() => {
     if (!el.current) return;
@@ -83,11 +148,16 @@ export default function AgentMap({
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
+    routeLayer.current = L.layerGroup().addTo(m);
     map.current = m;
     return () => {
+      routeRun.current += 1;
+      // A remounted map starts at the default view again, so it must frame the pins again.
+      fitted.current = false;
       m.remove();
       map.current = null;
       layer.current = null;
+      routeLayer.current = null;
     };
   }, []);
 
@@ -100,9 +170,13 @@ export default function AgentMap({
     for (const c of clients) {
       if (c.lat == null || c.lng == null) continue;
       const pop = document.createElement("div");
-      pop.append(text("strong", c.name, "block"), text("span", [c.region, c.address].filter(Boolean).join(" · "), "block text-xs"));
+      const shop = { name: c.name, lat: c.lat, lng: c.lng };
+      const go = text("button", "Yo'l ko'rsatish", "mt-2 flex h-10 w-full items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground");
+      go.setAttribute("type", "button");
+      go.addEventListener("click", () => void showRoute(shop));
+      pop.append(text("strong", c.name, "block"), text("span", [c.region, c.address].filter(Boolean).join(" · "), "block text-xs"), go);
       L.marker([c.lat, c.lng], { icon: pin(STORE_COLOR, STORE_GLYPH), title: c.name })
-        .bindPopup(pop)
+        .bindPopup(pop, { minWidth: 180 })
         .addTo(g);
     }
 
@@ -129,7 +203,7 @@ export default function AgentMap({
       m.invalidateSize();
       m.fitBounds(L.latLngBounds(points).pad(0.2), { maxZoom: 15 });
     }
-  }, [agents, clients, selectedId, onSelect]);
+  }, [agents, clients, selectedId, onSelect, showRoute]);
 
   useEffect(() => {
     const a = agents.find((x) => x.id === selectedId);
@@ -139,6 +213,36 @@ export default function AgentMap({
   return (
     <div className="relative h-full w-full">
       <div ref={el} className="h-full w-full" role="application" aria-label="Agentlar xaritasi" />
+      {route ? (
+        <div
+          role="status"
+          className="absolute top-2 right-2 left-14 z-[500] grid max-w-md grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border bg-card/95 py-2 pr-2 pl-3 shadow-card backdrop-blur-md sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-3"
+        >
+          <span className="hidden size-9 shrink-0 items-center justify-center rounded-full text-white sm:flex" style={{ background: ROUTE_COLOR }}>
+            <Navigation className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-xs text-muted-foreground">{route.shop}</div>
+            {route.status === "ready" ? (
+              <div className="flex flex-wrap gap-x-3 text-sm font-bold tabular">
+                <span>{distanceText(route.route.km)}</span>
+                <span>{durationText(route.route.minutes)}</span>
+              </div>
+            ) : (
+              <div className="truncate text-sm font-semibold">
+                {route.status === "locating" ? "Joylashuvingiz aniqlanmoqda…" : "Yo'l hisoblanmoqda…"}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={clearRoute}
+            className="flex h-10 shrink-0 items-center gap-1 rounded-xl bg-secondary px-3 text-sm font-semibold"
+          >
+            <X className="size-4" /> Yopish
+          </button>
+        </div>
+      ) : null}
       <div className="pointer-events-none absolute bottom-6 left-2 z-[500] flex flex-col gap-1 rounded-xl border bg-card/95 px-2.5 py-2 text-xs font-medium shadow-card">
         <LegendDot color={AGENT_ON} label="Faol agent" />
         <LegendDot color={AGENT_OFF} label="Nofaol agent" />

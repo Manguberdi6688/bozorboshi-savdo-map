@@ -15,3 +15,4 @@
 - [ ] Test everything in the running app
 - [x] Repair and verify order saving with real Lovable Cloud records
 - [x] Ekspeditor access switches: same "Beriladigan dostuplar" section in the add/edit form, saved with the profile, enforced in menu, buttons and Cloud; checked in the running app
+- [x] In-app driving route on the map: "Yo'l ko'rsatish" in the shop popup, blue road line, distance/time banner with "Yopish"; checked in the running app
