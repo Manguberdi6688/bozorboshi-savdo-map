@@ -4,6 +4,8 @@ import {
   addCashOp,
   checkSplit,
   confirmOrder,
+  editedItems,
+  itemsTotal,
   createOrder,
   ordersByAgent,
   deliverOrder,
@@ -229,5 +231,46 @@ describe("operator tasdig'i", () => {
       ["a2", 1, 12000],
       [null, 1, 12000],
     ]);
+  });
+
+  describe("tahrirlash va ekspeditorga biriktirish", () => {
+    const eks = [{ id: "e1", name: "Olim" }];
+    // 4 kg x 12 000 = 48 000, of which 12 000 paid in cash: debt 36 000.
+    const placed = createOrder({ ...base, expeditors: eks }, { ...input, items: [{ productId: "p", qty: 4 }], payments: pay({ naqd: 12000 }), needsConfirm: true }, ctx);
+    const id = placed.orders[0]?.id ?? "";
+    const line = placed.orders[0]?.items[0]?.id ?? "";
+
+    it("miqdor o'zgarsa jami summa va do'kon qarzi qayta hisoblanadi", () => {
+      const d = confirmOrder(placed, id, { expeditorId: "e1", qty: { [line]: 3 } });
+      expect(d.orders[0]).toMatchObject({ total: 36000, deliveryStatus: "confirmed", expeditorId: "e1" });
+      expect(d.clients[0]?.debt).toBe(24000);
+      expect(confirmOrder(placed, id, { expeditorId: "e1", qty: { [line]: 6 } }).clients[0]?.debt).toBe(60000);
+    });
+
+    it("ekspeditor tanlanmasa tasdiqlanmaydi", () => {
+      expect(() => confirmOrder(placed, id, { expeditorId: null })).toThrow("Ekspeditorni tanlang");
+      expect(() => confirmOrder(placed, id, { expeditorId: "x" })).toThrow("Ekspeditor topilmadi");
+    });
+
+    it("tasdiqlangan buyurtma qulflanadi: qayta tahrirlab bo'lmaydi", () => {
+      const d = confirmOrder(placed, id, { expeditorId: "e1" });
+      expect(() => confirmOrder(d, id, { expeditorId: "e1", qty: { [line]: 1 } })).toThrow("Buyurtma allaqachon tasdiqlangan");
+    });
+
+    it("ombordan ko'p, to'langandan kam yoki bo'sh buyurtmaga yo'l qo'ymaydi", () => {
+      expect(() => confirmOrder(placed, id, { expeditorId: "e1", qty: { [line]: 11 } })).toThrow(/omborda yetarli emas/);
+      expect(() => confirmOrder(placed, id, { expeditorId: "e1", qty: { [line]: 0.5 } })).toThrow(/to'langan summadan kam/);
+      expect(() => confirmOrder(placed, id, { expeditorId: "e1", qty: { [line]: 0 } })).toThrow(/kamida bitta tovar/);
+      expect(() => confirmOrder(placed, id, { expeditorId: "e1", qty: { [line]: -1 } })).toThrow();
+    });
+
+    it("0 kiritilgan qator olib tashlanadi, qolganlari saqlanadi", () => {
+      const o = placed.orders[0];
+      if (!o) throw new Error("no order");
+      const two = { ...o, items: [...o.items, { ...o.items[0]!, id: "second", qty: 2 }] };
+      const left = editedItems(two, { [line]: 0 });
+      expect(left.map((it) => it.id)).toEqual(["second"]);
+      expect(itemsTotal(left)).toBe(24000);
+    });
   });
 });

@@ -13,4 +13,5 @@ export const EMPTY: Data = {
   staff: [],
   balances: { naqd: 0, karta: 0, bank: 0 },
   agentNames: {},
+  expeditors: [],
 };

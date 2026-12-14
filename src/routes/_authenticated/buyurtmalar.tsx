@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Plus, Trash2, Undo2 } from "lucide-react";
+import { Lock, Plus, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Card, Empty, Field, FormSheet, NumInput, PageTitle, Pill, SelectInput } from "@/components/kit";
@@ -68,7 +68,7 @@ function OrdersPage() {
                         <div className="min-w-0">
                           <div className="truncate font-bold">{clientName(o.clientId)}</div>
                           <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                            №{o.number} · {fmtDateTime(o.date)}{o.deliveryStatus === "delivered" ? " · Topshirilgan" : o.deliveryStatus === "new" ? " · Tasdiq kutilmoqda" : ""}
+                            №{o.number} · {fmtDateTime(o.date)}{o.deliveryStatus === "delivered" ? " · Topshirilgan" : o.deliveryStatus === "new" ? " · Tasdiq kutilmoqda" : <> · <Lock className="inline size-3 align-[-1px]" aria-hidden /> Tasdiqlangan</>}
                           </div>
                         </div>
                         <div className="text-right">

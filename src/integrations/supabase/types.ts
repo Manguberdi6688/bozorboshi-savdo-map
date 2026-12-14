@@ -135,11 +135,14 @@ export type Database = {
         Row: {
           agent_id: string | null
           client_id: string
+          confirmed_at: string | null
+          confirmed_by: string | null
           created_at: string
           created_by: string
           delivered_at: string | null
           delivered_by: string | null
           delivery_status: string
+          expeditor_id: string | null
           id: string
           number: number
           paid: number
@@ -153,11 +156,14 @@ export type Database = {
         Insert: {
           agent_id?: string | null
           client_id: string
+          confirmed_at?: string | null
+          confirmed_by?: string | null
           created_at?: string
           created_by: string
           delivered_at?: string | null
           delivered_by?: string | null
           delivery_status?: string
+          expeditor_id?: string | null
           id?: string
           number?: number
           paid?: number
@@ -170,11 +176,14 @@ export type Database = {
         Update: {
           agent_id?: string | null
           client_id?: string
+          confirmed_at?: string | null
+          confirmed_by?: string | null
           created_at?: string
           created_by?: string
           delivered_at?: string | null
           delivered_by?: string | null
           delivery_status?: string
+          expeditor_id?: string | null
           id?: string
           number?: number
           paid?: number
@@ -508,7 +517,10 @@ export type Database = {
         Args: { p_karta: number; p_naqd: number; p_order: string }
         Returns: undefined
       }
-      confirm_order: { Args: { p_order: string }; Returns: undefined }
+      confirm_order: {
+        Args: { p_expeditor?: string; p_items?: Json; p_order: string }
+        Returns: undefined
+      }
       create_order: {
         Args: {
           p_agent?: string
@@ -558,6 +570,13 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      list_expeditors: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          name: string
+        }[]
       }
       pay_debt: {
         Args: { p_amount: number; p_client: string }

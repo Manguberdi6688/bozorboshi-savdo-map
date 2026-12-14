@@ -144,6 +144,7 @@ export function createOrder(data: Data, input: OrderInput, ctx: Ctx): Data {
     payments: { ...input.payments },
     deliveryStatus: input.needsConfirm ? "new" : "confirmed",
     deliveredAt: null,
+    expeditorId: null,
     stockDeducted: false,
   };
 
@@ -203,12 +204,61 @@ export function deliverOrder(data: Data, orderId: string, ctx: Ctx): Data {
   };
 }
 
-/** "Tasdiqlash / Omborga yuborish": a waiting order is confirmed and enters the delivery queue, once. */
-export function confirmOrder(data: Data, orderId: string): Data {
+export type ConfirmInput = {
+  /** Who delivers the order. Required as soon as the company has Ekspeditors. */
+  expeditorId: string | null;
+  /** New quantity per order line; 0 removes the line, lines left out keep theirs. */
+  qty?: Record<string, number>;
+};
+
+/** An order's lines after the Operator's quantity changes. */
+export function editedItems(order: Order, qty: Record<string, number>): OrderItem[] {
+  return order.items.flatMap((it) => {
+    const q = qty[it.id] ?? it.qty;
+    if (!Number.isFinite(q) || q < 0) throw new Error("Tovar miqdori noto'g'ri");
+    return q === 0 ? [] : [{ ...it, qty: q }];
+  });
+}
+
+export function itemsTotal(items: Pick<OrderItem, "qty" | "price">[]): number {
+  return items.reduce((s, it) => s + it.qty * it.price, 0);
+}
+
+/**
+ * "Tasdiqlash": the Operator may first change quantities (total and the shop's debt follow), picks the
+ * Ekspeditor, and the order is locked into the delivery queue. A confirmed order cannot be changed again.
+ */
+export function confirmOrder(data: Data, orderId: string, input: ConfirmInput = { expeditorId: null }): Data {
   const order = data.orders.find((o) => o.id === orderId);
   if (!order) throw new Error("Buyurtma topilmadi");
   if (order.deliveryStatus !== "new") throw new Error("Buyurtma allaqachon tasdiqlangan");
-  return { ...data, orders: data.orders.map((o) => (o.id === orderId ? { ...o, deliveryStatus: "confirmed" } : o)) };
+  if (input.expeditorId == null) {
+    if (data.expeditors.length > 0) throw new Error("Ekspeditorni tanlang");
+  } else if (!data.expeditors.some((e) => e.id === input.expeditorId)) {
+    throw new Error("Ekspeditor topilmadi");
+  }
+
+  const items = editedItems(order, input.qty ?? {});
+  if (items.length === 0) throw new Error("Buyurtmada kamida bitta tovar qolishi kerak");
+  const wanted = new Map<string, number>();
+  for (const it of items) wanted.set(it.productId, (wanted.get(it.productId) ?? 0) + it.qty);
+  for (const [productId, qty] of wanted) {
+    // People without the stock switch get no warehouse rows; the database checks stock for real.
+    const p = data.products.find((x) => x.id === productId);
+    if (p && qty > p.stock) throw new Error(`"${p.name}" omborda yetarli emas (qoldiq: ${p.stock} ${p.unit})`);
+  }
+  const total = itemsTotal(items);
+  if (total < order.paid) throw new Error("Jami summa to'langan summadan kam bo'lmasligi kerak");
+  const delta = total - order.total;
+
+  return {
+    ...data,
+    orders: data.orders.map((o) =>
+      o.id === orderId ? { ...o, items, total, deliveryStatus: "confirmed", expeditorId: input.expeditorId } : o,
+    ),
+    // A masked (zero) debt can not go below zero here; the database keeps the real balance.
+    clients: data.clients.map((c) => (c.id === order.clientId ? { ...c, debt: Math.max(0, c.debt + delta) } : c)),
+  };
 }
 
 /** Orders grouped by the agent who took them, biggest group first; orders with no agent come last. */

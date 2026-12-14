@@ -84,6 +84,8 @@ export type Order = {
   /** "new" waits for the Operator; "confirmed" is in the delivery queue. */
   deliveryStatus: "new" | "confirmed" | "delivered";
   deliveredAt: string | null;
+  /** The Ekspeditor the Operator assigned on confirming; null means any Ekspeditor may deliver it. */
+  expeditorId: string | null;
   /** Legacy orders already deducted stock when they were created. */
   stockDeducted: boolean;
 };
@@ -127,4 +129,6 @@ export type Data = {
   balances: Payments;
   /** Agent id -> name, for people who see every agent's orders (empty for the rest). */
   agentNames: Record<string, string>;
+  /** Ekspeditors an order can be assigned to (empty for people who do not confirm orders). */
+  expeditors: { id: string; name: string }[];
 };

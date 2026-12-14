@@ -12,7 +12,7 @@ const order: Order = {
     { id: "i2", productId: "p2", name: "Un", unit: "qop", qty: 1, price: 250000 },
   ],
   total: 298000, paid: 100000, payments: { naqd: 60000, karta: 40000, bank: 0 },
-  deliveryStatus: "confirmed", deliveredAt: null, stockDeducted: false,
+  deliveryStatus: "confirmed", deliveredAt: null, expeditorId: null, stockDeducted: false,
 };
 
 describe("chek", () => {
