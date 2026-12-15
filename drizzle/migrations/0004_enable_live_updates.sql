@@ -1,0 +1,1 @@
+ALTER PUBLICATION supabase_realtime ADD TABLE public.orders, public.products, public.clients, public.cash_ops, public.visits, public.user_roles, public.profiles;

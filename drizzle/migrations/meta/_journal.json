@@ -29,6 +29,13 @@
       "when": 1797219673866,
       "tag": "0003_operator_edit_assign_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797331768552,
+      "tag": "0004_enable_live_updates",
+      "breakpoints": true
     }
   ]
 }

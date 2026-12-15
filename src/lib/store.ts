@@ -379,7 +379,13 @@ export function useLiveUpdates() {
     for (const table of LIVE_TABLES) {
       channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, () => ring(table));
     }
-    channel.subscribe();
+    // Changes made while the connection was down are not replayed: refetch after every reconnect.
+    let joined = false;
+    channel.subscribe((status) => {
+      if (status !== "SUBSCRIBED") return;
+      if (joined) ring("orders");
+      joined = true;
+    });
 
     return () => {
       clearTimeout(timer);
