@@ -13,6 +13,7 @@ import {
   processReturn,
   registerShop,
   shopRegions,
+  waitsForOperator,
   type Ctx,
 } from "@/lib/logic";
 import { EMPTY } from "@/lib/seed";
@@ -219,6 +220,13 @@ describe("operator tasdig'i", () => {
 
   it("rahbar buyurtmasi darhol tasdiqlangan bo'ladi", () => {
     expect(createOrder(base, input, ctx).orders[0]?.deliveryStatus).toBe("confirmed");
+  });
+
+  it("rahbar agent tanlab saqlagan buyurtma ham operatorni kutadi, faqat agentsiz (Ofis) buyurtma kutmaydi", () => {
+    expect(waitsForOperator("rahbar", null)).toBe(false);
+    expect(waitsForOperator("rahbar", "a1")).toBe(true);
+    expect(waitsForOperator("agent", "a1")).toBe(true);
+    expect(waitsForOperator("ekspeditor", null)).toBe(true);
   });
 
   it("buyurtmalar agent bo'yicha guruhlanadi va summasi hisoblanadi", () => {

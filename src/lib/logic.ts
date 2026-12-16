@@ -10,9 +10,14 @@ export type OrderInput = {
   items: { productId: string; qty: number; price?: number }[];
   /** Money received now, split by account. Whatever is not paid becomes nasiya (the shop's debt). */
   payments: Payments;
-  /** Staff orders wait for the Operator; the director's own orders go straight to delivery. */
+  /** Set from waitsForOperator: such an order starts as "new" instead of going straight to delivery. */
   needsConfirm?: boolean;
 };
+
+/** Only an order the Rahbar saves without an agent ("Ofis") skips the Operator; the database applies the same rule. */
+export function waitsForOperator(role: string | null, agentId: string | null): boolean {
+  return role !== "rahbar" || agentId !== null;
+}
 
 export type ReturnInput = {
   orderId: string;
