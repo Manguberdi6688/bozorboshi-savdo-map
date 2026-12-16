@@ -43,6 +43,13 @@
       "when": 1797348872363,
       "tag": "0005_agent_orders_wait_for_operator",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797392988216,
+      "tag": "0006_cash_balances_at",
+      "breakpoints": true
     }
   ]
 }

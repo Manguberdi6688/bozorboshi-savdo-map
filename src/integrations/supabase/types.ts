@@ -500,6 +500,7 @@ export type Database = {
       }
       cash_balance: { Args: Record<PropertyKey, never>; Returns: number }
       cash_balances: { Args: Record<PropertyKey, never>; Returns: Json }
+      cash_balances_at: { Args: { p_until: string }; Returns: Json }
       check_in: {
         Args: {
           p_client: string
