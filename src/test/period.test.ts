@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activePreset, agentStats, inPeriod, normalizePeriod, periodBounds, periodLabel, presetPeriod, stockMoves, summarize } from "@/lib/period";
+import { activePreset, creditSales, agentStats, inPeriod, normalizePeriod, periodBounds, periodLabel, presetPeriod, stockMoves, summarize } from "@/lib/period";
 import type { CashOp, Order, ReturnDoc, Visit } from "@/lib/types";
 
 const today = new Date(2026, 11, 16, 9, 30); // 16-dekabr 2026
@@ -53,6 +53,12 @@ describe("tanlangan davr hisobotlari", () => {
       orders: 3, sales: 72000, profit: 12000, expenses: 7000, income: 30000,
     });
     expect(summarize(orders, ops, [], { from: "2026-12-01", to: "2026-12-02" })).toEqual({ orders: 0, sales: 0, profit: 0, expenses: 0, income: 0 });
+  });
+
+  it("nasiyaga sotilgan summa: tanlangan kundagi buyurtmalarning to'lanmagan qismi", () => {
+    const list = [order("a", 10, "a1", 2, { paid: 10000 }), order("b", 10, "a1", 1, { paid: 12000 }), order("d", 11, "a2", 5)];
+    expect(creditSales(list, day)).toBe(14000);
+    expect(creditSales(list, { from: "2026-12-11", to: "2026-12-11" })).toBe(60000);
   });
 
   it("har bir agentning buyurtmalari soni, summasi va tashriflari", () => {

@@ -103,6 +103,11 @@ export function summarize(orders: Order[], cash: CashOp[], products: Pick<Produc
   return { orders: mine.length, sales, profit: sales - goods, expenses: sum("chiqim"), income: sum("kirim") };
 }
 
+/** Part of the period's sales that was not paid at the time: sold on credit (nasiya). */
+export function creditSales(orders: Order[], period: Period): number {
+  return orders.filter((o) => inPeriod(o.date, period)).reduce((s, o) => s + Math.max(0, o.total - o.paid), 0);
+}
+
 export type AgentStat = { agentId: string | null; orders: Order[]; total: number; visits: Visit[] };
 
 /** One row per agent who saved an order or made a visit in the period, biggest sales first; "Ofis" orders have no agent. */

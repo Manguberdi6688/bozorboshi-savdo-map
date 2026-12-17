@@ -4,16 +4,24 @@ import type { ReactNode } from "react";
 import { AddShopButton } from "@/components/AddShop";
 import { Card, Empty, PageTitle, Pill } from "@/components/kit";
 import { Balances } from "@/components/money";
-import { dayKey, fmtTime, isSameDay, KUN_QISQA, longDate, money, shortMoney, som } from "@/lib/format";
+import { PeriodFilter } from "@/components/PeriodFilter";
+import { dayKey, fmtDate, fmtTime, KUN_QISQA, longDate, money, shortMoney, som } from "@/lib/format";
 import { canUse, guard } from "@/lib/access";
 import { pageHead } from "@/lib/head";
 import { useMe } from "@/lib/me";
 import { totalDebt } from "@/lib/logic";
+import { creditSales, dayOf, inPeriod, normalizePeriod, NOTHING_FOUND, periodLabel, summarize } from "@/lib/period";
 import { useData } from "@/lib/store";
 
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/_authenticated/")({
+  // The chosen days, "YYYY-MM-DD"; none means today.
+  validateSearch: (search): { from?: string; to?: string } => {
+    const from = search["from"];
+    const to = search["to"];
+    return { ...(typeof from === "string" ? { from } : {}), ...(typeof to === "string" ? { to } : {}) };
+  },
   beforeLoad: ({ context }) => guard(context.me, "home"),
   head: () =>
     pageHead("Bosh sahifa", "Kunlik savdo, kassa tushumi, umumiy qarzdorlik va faol agentlar statistikasi."),
@@ -58,11 +66,13 @@ function Index() {
   const mayDebt = canUse(me, "debts");
   const now = new Date();
 
-  const todayOrders = ready ? data.orders.filter((o) => isSameDay(o.date, now)) : [];
-  const sales = todayOrders.reduce((s, o) => s + o.total, 0);
-  const todayIn = ready
-    ? data.cash.filter((c) => c.type === "kirim" && isSameDay(c.date, now)).reduce((s, c) => s + c.amount, 0)
-    : 0;
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const period = normalizePeriod(search.from, search.to, now);
+  const isToday = period.from === dayOf(now) && period.to === period.from;
+  const periodOrders = ready ? data.orders.filter((o) => inPeriod(o.date, period)) : [];
+  const sum = summarize(ready ? data.orders : [], ready ? data.cash : [], data.products, period);
+  const credit = creditSales(periodOrders, period);
   const debt = totalDebt(data);
   const debtors = data.clients.filter((c) => c.debt > 0).length;
   const active = data.agents.filter((a) => a.active).length;
@@ -82,7 +92,15 @@ function Index() {
 
   return (
     <div>
-      <PageTitle title="Bosh sahifa" subtitle={ready ? longDate(now) : "\u00a0"} />
+      <PageTitle title="Bosh sahifa" subtitle={ready ? (isToday ? longDate(now) : periodLabel(period)) : "\u00a0"} />
+
+      {ready ? (
+        <PeriodFilter
+          period={period}
+          today={now}
+          onChange={(p) => void navigate({ to: ".", search: p.from === dayOf(now) && p.to === p.from ? {} : p, replace: true })}
+        />
+      ) : null}
 
       {me.role === "rahbar" ? <AddShopButton className="mb-4 w-full" /> : null}
 
@@ -90,21 +108,21 @@ function Index() {
         <Stat
           brand
           icon={<ShoppingCart className="size-4 shrink-0" />}
-          label="Kunlik savdo"
-          value={money(sales)}
-          hint={`so'm · ${todayOrders.length} ta buyurtma`}
+          label={isToday ? "Kunlik savdo" : "Savdo"}
+          value={money(sum.sales)}
+          hint={`so'm · ${sum.orders} ta buyurtma`}
         />
         {mayCash ? <Stat
           icon={<Wallet className="size-4 shrink-0 text-success" />}
           label="Kassa tushumi"
-          value={money(todayIn)}
-          hint="so'm · bugun"
+          value={money(sum.income)}
+          hint={isToday ? "so'm · bugun" : "so'm · tanlangan davr"}
         /> : null}
         {mayDebt ? <Stat
           icon={<HandCoins className="size-4 shrink-0 text-destructive" />}
-          label="Umumiy qarzdorlik"
-          value={money(debt)}
-          hint={`so'm · ${debtors} ta do'kon`}
+          label="Nasiyaga sotildi"
+          value={money(credit)}
+          hint={`jami qarz: ${shortMoney(debt)} · ${debtors} ta do'kon`}
         /> : null}
         <Stat
           icon={<Users className="size-4 shrink-0 text-primary" />}
@@ -146,21 +164,22 @@ function Index() {
 
       <section className="mt-6">
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-bold">So'nggi buyurtmalar</h2>
+          <h2 className="font-bold">{isToday ? "Bugungi buyurtmalar" : "Buyurtmalar"}</h2>
           {canUse(me, "orders") ? <Link to="/buyurtmalar" className="flex items-center text-sm font-medium text-primary">
             Barchasi <ChevronRight className="size-4" />
           </Link> : null}
         </div>
-        {data.orders.length === 0 ? (
-          <Empty>Hozircha buyurtmalar yo'q</Empty>
+        {!ready ? null : periodOrders.length === 0 ? (
+          <Empty>{NOTHING_FOUND}</Empty>
         ) : (
           <Card className="divide-y p-0">
-            {data.orders.slice(0, 5).map((o) => (
+            {periodOrders.map((o) => (
               <div key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <div className="truncate font-semibold">{clientName(o.clientId)}</div>
                   <div className="text-xs text-muted-foreground">
-                    №{o.number} · {isSameDay(o.date, now) ? `bugun ${fmtTime(o.date)}` : fmtTime(o.date)}
+                    №{o.number} · {isToday ? `bugun ${fmtTime(o.date)}` : `${fmtDate(o.date)}, ${fmtTime(o.date)}`}
+                    {o.total > o.paid ? ` · nasiya ${money(o.total - o.paid)}` : ""}
                   </div>
                 </div>
                 <div className="text-right font-bold tabular">{som(o.total)}</div>
