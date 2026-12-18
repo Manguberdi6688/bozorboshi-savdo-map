@@ -11,6 +11,8 @@ import {
   deliverOrder,
   payDebt,
   processReturn,
+  receiveStock,
+  updateProduct,
   registerShop,
   shopRegions,
   waitsForOperator,
@@ -280,5 +282,28 @@ describe("operator tasdig'i", () => {
       expect(left.map((it) => it.id)).toEqual(["second"]);
       expect(itemsTotal(left)).toBe(24000);
     });
+  });
+});
+
+describe("warehouse edits", () => {
+  it("prixod adds the arrived quantity on top of the existing stock", () => {
+    const d = receiveStock(base, "p", 25);
+    expect(d.products[0]?.stock).toBe(35);
+  });
+
+  it("prixod refuses zero or a negative quantity", () => {
+    expect(() => receiveStock(base, "p", 0)).toThrow("Kelgan miqdorni kiriting");
+    expect(() => receiveStock(base, "p", -3)).toThrow("Kelgan miqdorni kiriting");
+  });
+
+  it("editing changes the name, prices and quantity of that product", () => {
+    const d = updateProduct(base, "p", { name: " Shakar 1 kg ", unit: "dona", costPrice: 11000, salePrice: 13500, stock: 4 });
+    expect(d.products[0]).toEqual({ id: "p", name: "Shakar 1 kg", unit: "dona", costPrice: 11000, salePrice: 13500, stock: 4 });
+  });
+
+  it("editing refuses an empty name or a sale price of zero", () => {
+    const p = { name: "Shakar", unit: "kg", costPrice: 10000, salePrice: 12000, stock: 10 };
+    expect(() => updateProduct(base, "p", { ...p, name: " " })).toThrow("Tovar nomini kiriting");
+    expect(() => updateProduct(base, "p", { ...p, salePrice: 0 })).toThrow("Sotish narxini kiriting");
   });
 });

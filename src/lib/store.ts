@@ -267,6 +267,25 @@ export function useActions() {
       fail(error);
       await refresh();
     },
+    async updateProduct(id: string, input: Omit<Product, "id">) {
+      rules.updateProduct(current(), id, input);
+      const { error } = await supabase.rpc("update_product", {
+        p_id: id,
+        p_name: input.name,
+        p_unit: input.unit,
+        p_cost: input.costPrice,
+        p_sale: input.salePrice,
+        p_stock: input.stock,
+      });
+      fail(error);
+      await refresh();
+    },
+    /** Prixod: the database adds the arrived quantity to the current stock. */
+    async receiveStock(id: string, qty: number) {
+      rules.receiveStock(current(), id, qty);
+      fail((await supabase.rpc("receive_stock", { p_id: id, p_qty: qty })).error);
+      await refresh();
+    },
     async addClient(input: Omit<Client, "id" | "debt">) {
       rules.addClient(current(), input, ctx());
       const { error } = await supabase.rpc("add_client", {

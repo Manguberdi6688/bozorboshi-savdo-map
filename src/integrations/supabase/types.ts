@@ -600,6 +600,10 @@ export type Database = {
         Args: { p_client: string; p_payments: Json }
         Returns: undefined
       }
+      receive_stock: {
+        Args: { p_id: string; p_qty: number }
+        Returns: undefined
+      }
       register_shop: {
         Args: {
           p_client?: string
@@ -616,6 +620,17 @@ export type Database = {
         Args: {
           p_role: Database["public"]["Enums"]["app_role"]
           p_user: string
+        }
+        Returns: undefined
+      }
+      update_product: {
+        Args: {
+          p_cost: number
+          p_id: string
+          p_name: string
+          p_sale: number
+          p_stock: number
+          p_unit: string
         }
         Returns: undefined
       }

@@ -413,6 +413,28 @@ export function addProduct(data: Data, input: Omit<Product, "id">, ctx: Ctx): Da
   };
 }
 
+/** Rahbar corrects a product: name, unit, prices and the quantity in the warehouse. */
+export function updateProduct(data: Data, id: string, input: Omit<Product, "id">): Data {
+  if (!data.products.some((p) => p.id === id)) throw new Error("Tovar topilmadi");
+  if (!input.name.trim()) throw new Error("Tovar nomini kiriting");
+  if (!isPositive(input.salePrice)) throw new Error("Sotish narxini kiriting");
+  if (!(input.costPrice >= 0) || !(input.stock >= 0)) throw new Error("Qiymatlar noto'g'ri");
+  return {
+    ...data,
+    products: data.products.map((p) => (p.id === id ? { ...input, name: input.name.trim(), id } : p)),
+  };
+}
+
+/** Prixod: newly arrived goods are added on top of what is already in the warehouse. */
+export function receiveStock(data: Data, id: string, qty: number): Data {
+  if (!data.products.some((p) => p.id === id)) throw new Error("Tovar topilmadi");
+  if (!isPositive(qty)) throw new Error("Kelgan miqdorni kiriting");
+  return {
+    ...data,
+    products: data.products.map((p) => (p.id === id ? { ...p, stock: p.stock + qty } : p)),
+  };
+}
+
 export function addClient(data: Data, input: Omit<Client, "id" | "debt">, ctx: Ctx): Data {
   if (!input.name.trim()) throw new Error("Do'kon nomini kiriting");
   return {

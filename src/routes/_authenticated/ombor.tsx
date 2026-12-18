@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Plus, Search } from "lucide-react";
+import { Pencil, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { Card, Empty, Field, FormSheet, NumInput, PageTitle, Pill, SelectInput, TextInput } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { guard } from "@/lib/access";
 import { pageHead } from "@/lib/head";
 import { useMe } from "@/lib/me";
 import { useActions, useData, useSubmit } from "@/lib/store";
+import type { Product } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/ombor")({
   beforeLoad: ({ context }) => guard(context.me, "stock"),
@@ -19,6 +20,8 @@ function StockPage() {
   const { data } = useData();
   const boss = useMe().role === "rahbar";
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [arriving, setArriving] = useState<Product | null>(null);
   const [q, setQ] = useState("");
   const list = data.products.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
   const value = data.products.reduce((s, p) => s + p.costPrice * p.stock, 0);
@@ -84,6 +87,25 @@ function StockPage() {
                       <dd className="font-semibold text-primary tabular">{som(p.salePrice)}</dd>
                     </div>
                   </dl>
+                  {boss ? (
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <Button
+                        onClick={() => setArriving(p)}
+                        aria-label={`${p.name} — prixod`}
+                        className="h-11 rounded-xl font-semibold"
+                      >
+                        <Plus /> Prixod
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => setEditing(p)}
+                        aria-label={`${p.name} — tahrirlash`}
+                        className="h-11 rounded-xl font-semibold"
+                      >
+                        <Pencil /> Tahrirlash
+                      </Button>
+                    </div>
+                  ) : null}
                 </Card>
               </li>
             ))}
@@ -94,16 +116,69 @@ function StockPage() {
       <FormSheet open={open} onOpenChange={setOpen} title="Yangi tovar" description="Tovar ma'lumotlarini kiriting.">
         {open ? <ProductForm onDone={() => setOpen(false)} /> : null}
       </FormSheet>
+
+      <FormSheet
+        open={editing != null}
+        onOpenChange={(o) => (o ? null : setEditing(null))}
+        title="Tovarni tahrirlash"
+        description="Nomi, narxi yoki qoldig'ini o'zgartiring."
+      >
+        {editing ? <ProductForm product={editing} onDone={() => setEditing(null)} /> : null}
+      </FormSheet>
+
+      <FormSheet
+        open={arriving != null}
+        onOpenChange={(o) => (o ? null : setArriving(null))}
+        title="Prixod"
+        description="Yangi kelgan tovar miqdori ombordagi qoldiqqa qo'shiladi."
+      >
+        {arriving ? <ArrivalForm product={arriving} onDone={() => setArriving(null)} /> : null}
+      </FormSheet>
     </div>
   );
 }
 
-function ProductForm({ onDone }: { onDone: () => void }) {
-  const [name, setName] = useState("");
-  const [unit, setUnit] = useState("dona");
-  const [cost, setCost] = useState("");
-  const [sale, setSale] = useState("");
-  const [stock, setStock] = useState("");
+function ArrivalForm({ product, onDone }: { product: Product; onDone: () => void }) {
+  const [qty, setQty] = useState("");
+  const actions = useActions();
+  const run = useSubmit();
+  const added = parseNum(qty);
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run(() => actions.receiveStock(product.id, added), "Prixod saqlandi", onDone);
+      }}
+    >
+      <div className="rounded-xl bg-secondary/60 p-3 text-sm">
+        <div className="font-bold">{product.name}</div>
+        <div className="mt-1 text-muted-foreground">
+          Hozirgi qoldiq: {money(product.stock)} {product.unit}
+        </div>
+      </div>
+      <Field label={`Kelgan miqdor (${product.unit})`}>
+        <NumInput value={qty} onChange={(e) => setQty(e.target.value)} placeholder="0" autoFocus />
+      </Field>
+      {added > 0 ? (
+        <p className="text-sm font-semibold tabular">
+          Yangi qoldiq: {money(product.stock + added)} {product.unit}
+        </p>
+      ) : null}
+      <Button type="submit" className="h-12 w-full rounded-xl text-base font-semibold">
+        Prixodni saqlash
+      </Button>
+    </form>
+  );
+}
+
+function ProductForm({ product, onDone }: { product?: Product; onDone: () => void }) {
+  const [name, setName] = useState(product?.name ?? "");
+  const [unit, setUnit] = useState(product?.unit ?? "dona");
+  const [cost, setCost] = useState(product ? String(product.costPrice) : "");
+  const [sale, setSale] = useState(product ? String(product.salePrice) : "");
+  const [stock, setStock] = useState(product ? String(product.stock) : "");
   const actions = useActions();
   const run = useSubmit();
 
@@ -112,16 +187,10 @@ function ProductForm({ onDone }: { onDone: () => void }) {
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
+        const input = { name, unit, costPrice: parseNum(cost), salePrice: parseNum(sale), stock: parseNum(stock) };
         void run(
-          () =>
-            actions.addProduct({
-              name,
-              unit,
-              costPrice: parseNum(cost),
-              salePrice: parseNum(sale),
-              stock: parseNum(stock),
-            }),
-          "Tovar qo'shildi",
+          () => (product ? actions.updateProduct(product.id, input) : actions.addProduct(input)),
+          product ? "Tovar yangilandi" : "Tovar qo'shildi",
           onDone,
         );
       }}
@@ -135,6 +204,7 @@ function ProductForm({ onDone }: { onDone: () => void }) {
           <option value="kg">kg</option>
           <option value="litr">litr</option>
           <option value="quti">quti</option>
+          {["dona", "kg", "litr", "quti"].includes(unit) ? null : <option value={unit}>{unit}</option>}
         </SelectInput>
       </Field>
       <div className="grid grid-cols-2 gap-3">

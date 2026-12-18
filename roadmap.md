@@ -12,6 +12,8 @@
 - [x] Director-controlled agent permissions: nine switches, all enabled by default, saved with the profile
 - [x] Enforce agent permissions in navigation, actions and database policies/procedures
 - [x] Verify permission editing and enforcement in the running app
+- [ ] Rahbar edit and delete for shops, orders, returns and staff (shop with orders or debt cannot be deleted; deleting a paid order takes the money back out of Kassa) — not built yet
+- [x] Ombor: Rahbar edits a product and adds arrived stock with "Prixod"
 - [ ] Test everything in the running app
 - [x] Repair and verify order saving with real Lovable Cloud records
 - [x] Ekspeditor access switches: same "Beriladigan dostuplar" section in the add/edit form, saved with the profile, enforced in menu, buttons and Cloud; checked in the running app
