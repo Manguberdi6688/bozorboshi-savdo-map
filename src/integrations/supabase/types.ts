@@ -623,6 +623,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      update_order: {
+        Args: { p_items: Json; p_order: string }
+        Returns: undefined
+      }
       update_product: {
         Args: {
           p_cost: number
